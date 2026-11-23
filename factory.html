@@ -234,6 +234,8 @@ const sp=new URLSearchParams(location.search);
 let KEY=sp.get('k')||store('fm-key')||'', BACK=sp.get('b')||store('fm-back')||'', extra=null;
 if(sp.get('k'))store('fm-key',KEY); if(sp.get('b'))store('fm-back',BACK);
 const draw=sp.get('d');
+// f=매물id: 매물장의 N(위치) 아이콘으로 열면 그 매물 한 곳으로 바로 확대해서 보여줌 (사장님 2026-11-23)
+const FOCUS=sp.get('f')||'';
 if(draw){ try{ const [tag,body]=[draw.slice(0,draw.indexOf('.')),draw.slice(draw.indexOf('.')+1)];
   const txt=tag==='z1'?await inflate(b64ToBytes(body)):new TextDecoder().decode(b64ToBytes(body)); extra=JSON.parse(txt); store('fm-extra',txt); }catch(e){} }
 if(!extra){ try{ extra=JSON.parse(store('fm-extra')||'null'); }catch(e){} }
@@ -431,7 +433,8 @@ function start(){
     if(g&&g.pos){ if(!pinsOn)setPins(true,false); map.setLevel(Math.min(map.getLevel(),4)); open(g); } else toast('이 매물은 지도 위치를 찾지 못했습니다.'); };
   function paintPins(){ G.forEach(g=>{ if(!g.ov)return; g.ov.setMap(pinsOn&&g.vis.length>0?map:null);
     const n=g.el.querySelector('.n'); n.textContent=g.vis.length; n.hidden=g.vis.length<2; }); }
-  function fitAll(){ const pts=shown().filter(g=>g.pos); if(!pts.length)return; const bd=new K.LatLngBounds(); pts.forEach(g=>bd.extend(new K.LatLng(g.pos.lat,g.pos.lng))); map.setBounds(bd,60,60,60,60); if(pts.length===1)map.setLevel(3); }
+  let noFit=!!FOCUS;
+  function fitAll(){ if(noFit)return; const pts=shown().filter(g=>g.pos); if(!pts.length)return; const bd=new K.LatLngBounds(); pts.forEach(g=>bd.extend(new K.LatLng(g.pos.lat,g.pos.lng))); map.setBounds(bd,60,60,60,60); if(pts.length===1)map.setLevel(3); }
   let fitT;
   applyFilter=()=>{ G.forEach(g=>g.vis=g.rows.filter(pass)); if(active&&!active.vis.length)closeInfo(); paintPins(); renderList();
     clearTimeout(fitT); fitT=setTimeout(()=>{ if(pinsOn)fitAll(); },500); };
@@ -450,6 +453,13 @@ function start(){
     g.ov=new K.CustomOverlay({position:new K.LatLng(g.pos.lat,g.pos.lng),content:el,yAnchor:0.5,zIndex:3}); }
   G.forEach(g=>{ g.vis=g.rows.filter(pass); if(g.pos){ g.done=true; makePin(g); } });
   applyFilter(); setTimeout(fitAll,50);
+  // 매물 하나로 열기: 필터에 걸려 숨은 매물이어도 그 점은 보이게 하고, 가까이 확대해서 상세 창을 띄움
+  if(FOCUS){ const g=G.find(g=>g.rows.some(r=>r.id===FOCUS));
+    const show=()=>{ if(!g.vis.length){ g.vis=g.rows.filter(r=>r.id===FOCUS); } if(!g.el)makePin(g); paintPins(); renderList();
+      map.setLevel(3); map.setCenter(new K.LatLng(g.pos.lat,g.pos.lng)); open(g,true); setTimeout(()=>{ noFit=false; },1500); };
+    if(!g){ noFit=false; toast('이 매물을 지도 자료에서 찾지 못했습니다.'); }
+    else if(g.pos)setTimeout(show,80);
+    else locate(g).then(p=>{ g.pos=p; g.done=true; if(p)show(); else { noFit=false; toast('이 매물은 지도 위치를 찾지 못했습니다.'); } }); }
   // 좌표가 없는 매물(새로 추가한 매물 등)은 주소로 위치를 찾아서 점을 찍음
   (async()=>{ for(const g of G.filter(g=>!g.pos)){ g.pos=await locate(g); g.done=true; if(g.pos)makePin(g); paintPins(); renderList(); } })();
 }
