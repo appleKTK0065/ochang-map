@@ -16,7 +16,7 @@
 .dot.nc{background:#9aa0a6;border-color:#d5d8db;box-shadow:0 0 0 1.5px rgba(0,0,0,.4);opacity:.75}
 .dot.sel{width:22px;height:22px;border-width:3px}
 .iw{padding:10px 14px;min-width:210px;font-size:13px;line-height:1.55}
-.iw .pr{margin-top:6px;font-size:13px}.iw .pr div{margin-top:2px}.iw .pr span{display:inline-block;min-width:54px;color:#555;font-size:12px}.ncb{all:unset;cursor:pointer;margin-top:8px;padding:8px 18px;border-radius:8px;background:#6b7280;color:#fff;font-weight:800;font-size:14px}.iw .sec{margin-top:6px;padding-top:5px;border-top:1px solid #ddd;font-size:12px}.iw .sec b{font-size:12px;color:#0b1220}.iw a.tel{display:inline;margin:0;font-size:13px}.iw b{font-size:15px}.iw small{color:#555}.iw a{display:inline-block;margin:4px 8px 0 0;color:#0a7a3b;font-weight:700;text-decoration:none}
+.iw .pr{margin-top:6px;font-size:13px}.iw .pr div{margin-top:2px}.iw .pr span{display:inline-block;min-width:54px;color:#555;font-size:12px}.ncb{all:unset;cursor:pointer;flex:none;padding:10px 16px;border-radius:10px;background:#ff6a00;color:#fff;font-weight:900;font-size:15px;box-shadow:0 2px 8px rgba(255,106,0,.55);border:2px solid #fff}.ncb.on{background:#6b7280;box-shadow:none}.iw .sec{margin-top:6px;padding-top:5px;border-top:1px solid #ddd;font-size:12px}.iw .sec b{font-size:12px;color:#0b1220}.iw a.tel{display:inline;margin:0;font-size:13px}.iw b{font-size:15px}.iw small{color:#555}.iw a{display:inline-block;margin:4px 8px 0 0;color:#0a7a3b;font-weight:700;text-decoration:none}
 #msg{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:5;background:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 4px 16px rgba(0,0,0,.3);font-size:14px;max-width:90vw}
 </style></head><body>
 <div id="bar"></div><div id="map"></div><div id="msg" hidden></div>
@@ -60,12 +60,12 @@ function boot() {
     const openInfo = () => {
       if (cur) cur.classList.remove('sel'); el.classList.add('sel'); cur = el;
       const pr = row('임대', rent) + row('매매', sale) + row('연면적', bld) + row('토지면적', lnd);
-      iw.setContent('<div class="iw"><b>' + esc(lot) + '</b><br><span style="color:' + (k == 2 ? '#169b00' : k == 1 ? '#0086a3' : k == 3 ? '#2563eb' : '#a200c9') + ';font-weight:800">' + esc((CATS[k] || [''])[0]) + '</span> <small>' + esc(when) + '</small><br>' + esc(co) +
+      const H = ('<div class="iw"><b>' + esc(lot) + '</b><br><span style="color:' + (k == 2 ? '#169b00' : k == 1 ? '#0086a3' : k == 3 ? '#2563eb' : '#a200c9') + ';font-weight:800">' + esc((CATS[k] || [''])[0]) + '</span> <small>' + esc(when) + '</small><br>' + esc(co) +
         (isNc(key, nc0) ? '<br><small>불필요로 표시됨 (회색)</small>' : '') +
         '<div class="pr">' + (pr || '<small>가격·면적 정보 없음</small>') + '</div>' +
         '<div class="sec"><b>번호확인</b><br>' + ((phs && phs.length) ? phs.map(h => '<a class="tel" href="tel:' + esc(h[0]) + '">' + esc(h[0]) + '</a> <small>' + esc(h[1]) + '</small>').join('<br>') : '<small>없음</small>') + '</div>' +
         '<div class="sec"><b>광고현황</b><br>' + ((ads && ads.length) ? ads.map(a => esc(a)).join('<br>') : '<small>없음</small>') + '</div>' +
-        '<a href="https://map.naver.com/p/search/' + q + '" target="_blank" rel="noopener">N 네이버지도</a>' + (nu ? '<a href="' + esc(nu) + '" target="_blank" rel="noopener">네이버 광고</a>' : '') + (du ? '<a href="' + esc(du) + '" target="_blank" rel="noopener">디스코 광고</a>' : '') + '</div>');
+        '<a href="https://map.naver.com/p/search/' + q + '" target="_blank" rel="noopener">N 네이버지도</a>' + (nu ? '<a href="' + esc(nu) + '" target="_blank" rel="noopener">네이버 광고</a>' : '') + (du ? '<a href="' + esc(du) + '" target="_blank" rel="noopener">디스코 광고</a>' : '') + '</div>'); const d = document.createElement('div'); d.innerHTML = H; const pr0 = d.querySelector('.pr'); if (pr0) { pr0.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start;gap:12px'; const inner = document.createElement('div'); while (pr0.firstChild) inner.appendChild(pr0.firstChild); pr0.appendChild(inner); const nb = document.createElement('button'); nb.className = 'ncb'; const upd = () => { const n = isNc(key, nc0); nb.textContent = n ? '불필요 ✔' : '불필요'; nb.classList.toggle('on', n); }; upd(); nb.onclick = () => { const v = !isNc(key, nc0); NC[key] = v ? 1 : 0; try { localStorage.setItem('nc1', JSON.stringify(NC)); } catch (e) {} paint(); upd(); try { if (window.opener) window.opener.postMessage({xnc: key, on: v}, '*'); } catch (e) {} }; pr0.appendChild(nb); } iw.setContent(d.firstChild);
       iw.setPosition(ll); iw.open(map);
     };
     const openNc = () => {   // 꾹 눌렀을 때: 불필요 버튼
@@ -76,10 +76,7 @@ function boot() {
       d.appendChild(b); iw.setContent(d); iw.setPosition(ll); iw.open(map);
     };
     let lt = null, lp = false;
-    el.addEventListener('pointerdown', () => { lp = false; clearTimeout(lt); lt = setTimeout(() => { lp = true; openNc(); }, 550); });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => el.addEventListener(ev, () => clearTimeout(lt)));
-    el.addEventListener('contextmenu', e => e.preventDefault());
-    el.addEventListener('click', e => { e.stopPropagation(); if (lp) { lp = false; return; } openInfo(); });
+    el.addEventListener('click', e => { e.stopPropagation(); openInfo(); });
     items.push({k, ov}); bounds.extend(ll);
   };
   const todo = []; P.forEach(p => { if (p[0]) addPt(p); else if (p[3]) todo.push(p); });
