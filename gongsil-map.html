@@ -15,7 +15,7 @@
 .dot{width:16px;height:16px;border-radius:50%;border:2.5px solid #fff;background:var(--c);box-shadow:0 0 0 1.5px rgba(0,0,0,.55),0 0 12px 3px var(--c);cursor:pointer}
 .dot.sel{width:22px;height:22px;border-width:3px}
 .iw{padding:10px 14px;min-width:210px;font-size:13px;line-height:1.55}
-.iw b{font-size:15px}.iw small{color:#555}.iw a{display:inline-block;margin:4px 8px 0 0;color:#0a7a3b;font-weight:700;text-decoration:none}
+.iw .sec{margin-top:6px;padding-top:5px;border-top:1px solid #ddd;font-size:12px}.iw .sec b{font-size:12px;color:#0b1220}.iw a.tel{display:inline;margin:0;font-size:13px}.iw b{font-size:15px}.iw small{color:#555}.iw a{display:inline-block;margin:4px 8px 0 0;color:#0a7a3b;font-weight:700;text-decoration:none}
 #msg{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:5;background:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 4px 16px rgba(0,0,0,.3);font-size:14px;max-width:90vw}
 </style></head><body>
 <div id="bar"></div><div id="map"></div><div id="msg" hidden></div>
@@ -47,14 +47,14 @@ function boot() {
   const iw = new kakao.maps.InfoWindow({removable: true, zIndex: 9}); let cur = null;
   const bounds = new kakao.maps.LatLngBounds();
   P.forEach(p => {
-    const [lat, lng, k, lot, gun, co, when, nu, du] = p, c = (CATS[k] || CATS[3])[1], ll = new kakao.maps.LatLng(lat, lng);
+    const [lat, lng, k, lot, gun, co, when, nu, du, ads, phs] = p, c = (CATS[k] || CATS[3])[1], ll = new kakao.maps.LatLng(lat, lng);
     const el = document.createElement('div'); el.className = 'dot'; el.style.setProperty('--c', c);
     const ov = new kakao.maps.CustomOverlay({position: ll, content: el, yAnchor: .5, xAnchor: .5, zIndex: 3, map});
     el.addEventListener('click', e => {
       e.stopPropagation(); if (cur) cur.classList.remove('sel'); el.classList.add('sel'); cur = el;
       const q = encodeURIComponent('충청북도 ' + gun + ' ' + lot);
       iw.setContent('<div class="iw"><b>' + esc(lot) + '</b> <small>' + esc(gun) + '</small><br><span style="color:' + (k == 2 ? '#169b00' : k == 1 ? '#0086a3' : k == 3 ? '#2563eb' : '#a200c9') + ';font-weight:800">' + esc((CATS[k] || [''])[0]) + '</span> <small>' + esc(when) + '</small><br>' + esc(co) +
-        '<br><a href="https://map.naver.com/p/search/' + q + '" target="_blank" rel="noopener">N 네이버지도</a>' + (nu ? '<a href="' + esc(nu) + '" target="_blank" rel="noopener">네이버 광고</a>' : '') + (du ? '<a href="' + esc(du) + '" target="_blank" rel="noopener">디스코 광고</a>' : '') + '</div>');
+        '<br><a href="https://map.naver.com/p/search/' + q + '" target="_blank" rel="noopener">N 네이버지도</a>' + (nu ? '<a href="' + esc(nu) + '" target="_blank" rel="noopener">네이버 광고</a>' : '') + (du ? '<a href="' + esc(du) + '" target="_blank" rel="noopener">디스코 광고</a>' : '') + '<div class="sec"><b>광고현황</b><br>' + ((ads && ads.length) ? ads.map(a => esc(a)).join('<br>') : '<small>없음</small>') + '</div><div class="sec"><b>번호확인</b><br>' + ((phs && phs.length) ? phs.map(h => '<a class="tel" href="tel:' + esc(h[0]) + '">' + esc(h[0]) + '</a> <small>' + esc(h[1]) + '</small>').join('<br>') : '<small>없음</small>') + '</div></div>');
       iw.setPosition(ll); iw.open(map);
     });
     items.push({k, ov}); bounds.extend(ll);
