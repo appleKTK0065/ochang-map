@@ -47,8 +47,8 @@ function boot() {
   const cnt = {}; P.forEach(p => { cnt[p[2]] = (cnt[p[2]] || 0) + 1; }); Object.keys(CATS).forEach(k => { $('n' + k).textContent = (cnt[k] || 0).toLocaleString(); });
   const iw = new kakao.maps.InfoWindow({removable: true, zIndex: 9}); let cur = null;
   const bounds = new kakao.maps.LatLngBounds(); let dsel = 0; const vis = () => items.forEach(i => i.ov.setMap(on.has(i.k) && (!dsel || i.d === dsel) ? map : null));
-  P.forEach(p => {
-    const [lat, lng, k, lot, gun, co, when, nu, du, ads, phs, day] = p, c = (CATS[k] || CATS[3])[1], ll = new kakao.maps.LatLng(lat, lng);
+  const addPt = (p, glat, glng) => {
+    const [lat0, lng0, k, lot, gun, co, when, nu, du, ads, phs, day] = p, c = (CATS[k] || CATS[3])[1], lat = glat || lat0, lng = glng || lng0, ll = new kakao.maps.LatLng(lat, lng);
     const el = document.createElement('div'); el.className = 'dot'; el.style.setProperty('--c', c);
     const ov = new kakao.maps.CustomOverlay({position: ll, content: el, yAnchor: .5, xAnchor: .5, zIndex: 3, map});
     el.addEventListener('click', e => {
@@ -59,8 +59,18 @@ function boot() {
       iw.setPosition(ll); iw.open(map);
     });
     items.push({k, ov, d: day || 0}); bounds.extend(ll);
-  });
-  if (P.length) map.setBounds(bounds, 60, 60, 60, 60);
+  };
+  const todo = []; P.forEach(p => { if (p[0]) addPt(p); else if (p[3]) todo.push(p); });
+  const gc = new kakao.maps.services.Geocoder(); let cache = {}; try { cache = JSON.parse(localStorage.getItem('gc1') || '{}'); } catch (e) {}
+  let gi = 0; const fit = () => { if (items.length) map.setBounds(bounds, 60, 60, 60, 60); };
+  const step = () => {
+    if (gi >= todo.length) { say(''); try { localStorage.setItem('gc1', JSON.stringify(cache)); } catch (e) {} fit(); return; }
+    if (gi % 20 === 0) say('주소로 위치 찾는 중… ' + gi + ' / ' + todo.length);
+    const p = todo[gi++], q = '충청북도 ' + p[4] + ' ' + p[3];
+    if (q in cache) { if (cache[q]) addPt(p, cache[q][0], cache[q][1]); setTimeout(step, 0); return; }
+    gc.addressSearch(q, (res, st) => { const r = st === kakao.maps.services.Status.OK && res[0] ? [+res[0].y, +res[0].x] : null; cache[q] = r; if (r) addPt(p, r[0], r[1]); setTimeout(step, 30); });
+  };
+  fit(); step();
   map.addListener('click', () => { iw.close(); if (cur) cur.classList.remove('sel'); });
   bar.addEventListener('click', e => {
     const dc = e.target.closest('.dchip'); if (dc) { dsel = +dc.dataset.d; bar.querySelectorAll('.dchip').forEach(b => b.classList.toggle('on', +b.dataset.d === dsel)); vis(); const bb = new kakao.maps.LatLngBounds(); let c = 0; items.forEach(i => { if (!dsel || i.d === dsel) { bb.extend(i.ov.getPosition()); c++; } }); if (c) map.setBounds(bb, 60, 60, 60, 60); return; }
@@ -86,7 +96,7 @@ async function findKey() {
 }
 Promise.all([findKey(), load()]).then(([k, d]) => { P = d;
   if (!k) { say('카카오 키를 못 찾았습니다. 파일 위쪽 KAKAO_KEY에 키를 직접 넣어 주세요.'); return; }
-  const s = document.createElement('script'); s.src = 'https://dapi.kakao.com/v2/maps/sdk.js?appkey=' + k + '&autoload=false';
+  const s = document.createElement('script'); s.src = 'https://dapi.kakao.com/v2/maps/sdk.js?appkey=' + k + '&libraries=services&autoload=false';
   s.onload = () => kakao.maps.load(boot); s.onerror = () => say('카카오 지도를 불러오지 못했습니다. 키와 등록한 사이트 주소를 확인하세요.'); document.head.appendChild(s);
 });
 </script></body></html>
