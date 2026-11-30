@@ -10,6 +10,7 @@
 .chip{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:2px solid var(--c);color:#fff;font-size:13px;font-weight:700;opacity:.45}
 .chip.on{opacity:1;background:rgba(255,255,255,.08)}
 .chip i{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.dsep{width:2px;height:24px;background:#475569;margin:0 4px}.dchip{all:unset;cursor:pointer;padding:5px 12px;border-radius:8px;background:#1e293b;color:#cbd5e1;font-size:13px;font-weight:800}.dchip.on{background:#39ff14;color:#0b1220}
 .sw{all:unset;cursor:pointer;padding:5px 12px;border-radius:8px;background:#1e293b;color:#fff;font-size:13px;font-weight:700}
 .sw.on{background:#2563eb}
 .dot{width:16px;height:16px;border-radius:50%;border:2.5px solid #fff;background:var(--c);box-shadow:0 0 0 1.5px rgba(0,0,0,.55),0 0 12px 3px var(--c);cursor:pointer}
@@ -42,12 +43,12 @@ function boot() {
   let dist = false, sat = true;
   map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
   const bar = $('bar');
-  bar.innerHTML = '<b>공실공장 ' + P.length.toLocaleString() + '곳</b>' + Object.entries(CATS).map(([k, v]) => '<button class="chip on" data-k="' + k + '" style="--c:' + v[1] + '"><i></i>' + v[0] + ' <span id="n' + k + '"></span></button>').join('') + '<button class="sw on" id="bsat">위성</button><button class="sw" id="bdist">지적</button>';
+  bar.innerHTML = '<b>공실공장 ' + P.length.toLocaleString() + '곳</b>' + Object.entries(CATS).map(([k, v]) => '<button class="chip on" data-k="' + k + '" style="--c:' + v[1] + '"><i></i>' + v[0] + ' <span id="n' + k + '"></span></button>').join('') + (Math.max(0, ...P.map(p => p[11] || 0)) ? '<span class="dsep"></span><button class="dchip on" data-d="0">전체공실매물</button>' + Array.from({length: Math.max(...P.map(p => p[11] || 0))}, (_, i) => '<button class="dchip" data-d="' + (i + 1) + '">' + (i + 1) + '일차</button>').join('') : '') + '<button class="sw on" id="bsat">위성</button><button class="sw" id="bdist">지적</button>';
   const cnt = {}; P.forEach(p => { cnt[p[2]] = (cnt[p[2]] || 0) + 1; }); Object.keys(CATS).forEach(k => { $('n' + k).textContent = (cnt[k] || 0).toLocaleString(); });
   const iw = new kakao.maps.InfoWindow({removable: true, zIndex: 9}); let cur = null;
-  const bounds = new kakao.maps.LatLngBounds();
+  const bounds = new kakao.maps.LatLngBounds(); let dsel = 0; const vis = () => items.forEach(i => i.ov.setMap(on.has(i.k) && (!dsel || i.d === dsel) ? map : null));
   P.forEach(p => {
-    const [lat, lng, k, lot, gun, co, when, nu, du, ads, phs] = p, c = (CATS[k] || CATS[3])[1], ll = new kakao.maps.LatLng(lat, lng);
+    const [lat, lng, k, lot, gun, co, when, nu, du, ads, phs, day] = p, c = (CATS[k] || CATS[3])[1], ll = new kakao.maps.LatLng(lat, lng);
     const el = document.createElement('div'); el.className = 'dot'; el.style.setProperty('--c', c);
     const ov = new kakao.maps.CustomOverlay({position: ll, content: el, yAnchor: .5, xAnchor: .5, zIndex: 3, map});
     el.addEventListener('click', e => {
@@ -57,13 +58,14 @@ function boot() {
         '<br><a href="https://map.naver.com/p/search/' + q + '" target="_blank" rel="noopener">N 네이버지도</a>' + (nu ? '<a href="' + esc(nu) + '" target="_blank" rel="noopener">네이버 광고</a>' : '') + (du ? '<a href="' + esc(du) + '" target="_blank" rel="noopener">디스코 광고</a>' : '') + '<div class="sec"><b>광고현황</b><br>' + ((ads && ads.length) ? ads.map(a => esc(a)).join('<br>') : '<small>없음</small>') + '</div><div class="sec"><b>번호확인</b><br>' + ((phs && phs.length) ? phs.map(h => '<a class="tel" href="tel:' + esc(h[0]) + '">' + esc(h[0]) + '</a> <small>' + esc(h[1]) + '</small>').join('<br>') : '<small>없음</small>') + '</div></div>');
       iw.setPosition(ll); iw.open(map);
     });
-    items.push({k, ov}); bounds.extend(ll);
+    items.push({k, ov, d: day || 0}); bounds.extend(ll);
   });
   if (P.length) map.setBounds(bounds, 60, 60, 60, 60);
   map.addListener('click', () => { iw.close(); if (cur) cur.classList.remove('sel'); });
   bar.addEventListener('click', e => {
+    const dc = e.target.closest('.dchip'); if (dc) { dsel = +dc.dataset.d; bar.querySelectorAll('.dchip').forEach(b => b.classList.toggle('on', +b.dataset.d === dsel)); vis(); const bb = new kakao.maps.LatLngBounds(); let c = 0; items.forEach(i => { if (!dsel || i.d === dsel) { bb.extend(i.ov.getPosition()); c++; } }); if (c) map.setBounds(bb, 60, 60, 60, 60); return; }
     const b = e.target.closest('.chip');
-    if (b) { const k = +b.dataset.k; on.has(k) ? on.delete(k) : on.add(k); b.classList.toggle('on', on.has(k)); items.forEach(i => i.ov.setMap(on.has(i.k) ? map : null)); return; }
+    if (b) { const k = +b.dataset.k; on.has(k) ? on.delete(k) : on.add(k); b.classList.toggle('on', on.has(k)); vis(); return; }
     if (e.target.id === 'bsat') { sat = !sat; map.setMapTypeId(sat ? kakao.maps.MapTypeId.HYBRID : kakao.maps.MapTypeId.ROADMAP); e.target.classList.toggle('on', sat); }
     if (e.target.id === 'bdist') { dist = !dist; dist ? map.addOverlayMapTypeId(kakao.maps.MapTypeId.USE_DISTRICT) : map.removeOverlayMapTypeId(kakao.maps.MapTypeId.USE_DISTRICT); e.target.classList.toggle('on', dist); }
   });
