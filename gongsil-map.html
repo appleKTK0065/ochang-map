@@ -66,8 +66,8 @@ function boot() {
 }
 async function findKey() {
   if (KAKAO_KEY) return KAKAO_KEY;
-  const re = /appkey=([0-9a-zA-Z]{20,})/;
-  const seen = new Set(), q = ['./', './index.html'];
+  const re = /(?:appkey=|KAKAO_KEY\s*=\s*['"])([0-9a-zA-Z]{20,})/;
+  const seen = new Set(), q = ['./factory.html', './index.html', './'];
   for (let i = 0; i < q.length && i < 12; i++) {
     if (seen.has(q[i])) continue; seen.add(q[i]);
     try {
