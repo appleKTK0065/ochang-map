@@ -99,8 +99,8 @@ function boot() {
     if (m === 'fin') { path = []; tmp = null; lab = null; return; }
     mode = mode === m ? '' : m; path = []; tmp = null; lab = null; drawing = false;
     bar.querySelectorAll('[data-m]').forEach(b => { if (b.dataset.m === 'dist' || b.dataset.m === 'area' || b.dataset.m === 'pen') b.classList.toggle('on', b.dataset.m === mode); });
-    $('bfin').hidden = !(mode === 'dist' || mode === 'area'); map.setDraggable(mode !== 'pen'); $('map').style.cursor = mode ? 'crosshair' : '';
-    say(mode === 'dist' ? '지도를 눌러 점을 찍으면 거리가 나옵니다. 끝나면 "완료"' : mode === 'area' ? '지도를 눌러 꼭짓점을 찍으면 면적이 나옵니다(3점 이상). 끝나면 "완료"' : mode === 'pen' ? '지도 위에서 누른 채 그리면 선이 그려집니다' : '');
+    $('bfin').hidden = !mode; $('map').style.cursor = mode ? 'crosshair' : '';
+    say(mode === 'dist' ? '지도를 눌러 점을 찍으면 거리가 나옵니다. 끝나면 "완료"' : mode === 'area' ? '지도를 눌러 꼭짓점을 찍으면 면적이 나옵니다(3점 이상). 끝나면 "완료"' : mode === 'pen' ? '지도를 누를 때마다 선이 이어집니다. 끝나면 "완료"' : '');
     if (mode) setTimeout(() => say(''), 3500);
   };
   map.addListener('click', e => {
@@ -113,11 +113,13 @@ function boot() {
       const len = (mode === 'dist' ? tmp : new kakao.maps.Polyline({path})).getLength(), ar = mode === 'area' && path.length >= 3 ? tmp.getArea() : 0;
       lab.setPosition(e.latLng); lab.setContent('<div class="mlab">' + (mode === 'area' ? (ar ? fmtA(ar) + ' · 둘레 ' + fmtL(len) : fmtL(len)) : fmtL(len)) + '</div>'); return;
     }
+    if (mode === 'pen') {
+      path.push(e.latLng);
+      if (!tmp) { tmp = new kakao.maps.Polyline({map, path, strokeWeight: 4, strokeColor: '#ff3b30', strokeOpacity: .95}); shapes.push(tmp); } else tmp.setPath(path);
+      return;
+    }
     iw.close(); if (cur) cur.classList.remove('sel');
   });
-  kakao.maps.event.addListener(map, 'mousedown', e => { if (mode !== 'pen') return; drawing = true; path = [e.latLng]; tmp = new kakao.maps.Polyline({map, path, strokeWeight: 4, strokeColor: '#ff3b30', strokeOpacity: .95}); shapes.push(tmp); });
-  kakao.maps.event.addListener(map, 'mousemove', e => { if (mode === 'pen' && drawing) { path.push(e.latLng); tmp.setPath(path); } });
-  kakao.maps.event.addListener(map, 'mouseup', () => { if (mode === 'pen') { drawing = false; path = []; tmp = null; } });
   bar.addEventListener('click', e => {
     const mt = e.target.closest('[data-m]'); if (mt) { tool(mt.dataset.m); return; }
     const b = e.target.closest('.chip');
