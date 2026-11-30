@@ -28,10 +28,15 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 function say(t) { const m = $('msg'); m.textContent = t; m.hidden = !t; }
 // 주소 #d= 뒤에 [위도,경도,구분코드,소재지,군,회사,나간시점,네이버광고주소,디스코광고주소] 목록(JSON)을 base64로 담아 옴
-function load() {
-  try { const h = location.hash.replace(/^#d=/, ''); if (!h) return []; return JSON.parse(decodeURIComponent(escape(atob(h.replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return []; }
+async function load() {
+  try {
+    const h = location.hash.replace(/^#/, ''); if (!h) return [];
+    const b = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return atob(s); };
+    if (h.startsWith('z=')) { const bin = b(h.slice(2)), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()); }
+    if (h.startsWith('d=')) return JSON.parse(decodeURIComponent(escape(b(h.slice(2)))));
+  } catch (e) {} return [];
 }
-const P = load(), on = new Set([1, 2, 3, 4]), items = [];
+let P = []; const on = new Set([1, 2, 3, 4]), items = [];
 function boot() {
   const map = new kakao.maps.Map($('map'), {center: new kakao.maps.LatLng(36.85, 127.45), level: 9, mapTypeId: kakao.maps.MapTypeId.HYBRID});
   let dist = false, sat = true;
@@ -77,7 +82,7 @@ async function findKey() {
   }
   return '';
 }
-findKey().then(k => {
+Promise.all([findKey(), load()]).then(([k, d]) => { P = d;
   if (!k) { say('카카오 키를 못 찾았습니다. 파일 위쪽 KAKAO_KEY에 키를 직접 넣어 주세요.'); return; }
   const s = document.createElement('script'); s.src = 'https://dapi.kakao.com/v2/maps/sdk.js?appkey=' + k + '&autoload=false';
   s.onload = () => kakao.maps.load(boot); s.onerror = () => say('카카오 지도를 불러오지 못했습니다. 키와 등록한 사이트 주소를 확인하세요.'); document.head.appendChild(s);
