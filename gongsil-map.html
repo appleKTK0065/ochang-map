@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>공실공장 통합지도</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+#map{position:absolute;inset:52px 0 0 0}
+#bar{position:absolute;inset:0 0 auto 0;height:52px;display:flex;align-items:center;gap:8px;padding:0 10px;background:#0b1220;color:#fff;overflow-x:auto;white-space:nowrap}
+#bar b{font-size:15px;margin-right:4px}
+.chip{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;border:2px solid var(--c);color:#fff;font-size:13px;font-weight:700;opacity:.45}
+.chip.on{opacity:1;background:rgba(255,255,255,.08)}
+.chip i{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.sw{all:unset;cursor:pointer;padding:5px 12px;border-radius:8px;background:#1e293b;color:#fff;font-size:13px;font-weight:700}
+.sw.on{background:#2563eb}
+.dot{width:16px;height:16px;border-radius:50%;border:2.5px solid #fff;background:var(--c);box-shadow:0 0 0 1.5px rgba(0,0,0,.55),0 0 12px 3px var(--c);cursor:pointer}
+.dot.sel{width:22px;height:22px;border-width:3px}
+.iw{padding:10px 14px;min-width:210px;font-size:13px;line-height:1.55}
+.iw b{font-size:15px}.iw small{color:#555}.iw a{display:inline-block;margin:4px 8px 0 0;color:#0a7a3b;font-weight:700;text-decoration:none}
+#msg{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:5;background:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 4px 16px rgba(0,0,0,.3);font-size:14px;max-width:90vw}
+</style></head><body>
+<div id="bar"></div><div id="map"></div><div id="msg" hidden></div>
+<script>
+// 카카오 키는 같은 사이트(오창 매물 지도 페이지)에서 자동으로 찾아 씁니다. 못 찾으면 아래에 직접 넣으세요.
+let KAKAO_KEY = '';
+// 구분 코드: 1 시장에 나옴 · 2 거의 확실 · 3 의심 · 4 경매·공매
+const CATS = {1: ['시장에 나옴', '#00e5ff'], 2: ['거의 확실', '#39ff14'], 3: ['의심', '#3b82f6'], 4: ['경매·공매', '#e040fb']};
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+function say(t) { const m = $('msg'); m.textContent = t; m.hidden = !t; }
+// 주소 #d= 뒤에 [위도,경도,구분코드,소재지,군,회사,나간시점,네이버광고주소,디스코광고주소] 목록(JSON)을 base64로 담아 옴
+function load() {
+  try { const h = location.hash.replace(/^#d=/, ''); if (!h) return []; return JSON.parse(decodeURIComponent(escape(atob(h.replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return []; }
+}
+const P = load(), on = new Set([1, 2, 3, 4]), items = [];
+function boot() {
+  const map = new kakao.maps.Map($('map'), {center: new kakao.maps.LatLng(36.85, 127.45), level: 9, mapTypeId: kakao.maps.MapTypeId.HYBRID});
+  let dist = false, sat = true;
+  map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+  const bar = $('bar');
+  bar.innerHTML = '<b>공실공장 ' + P.length.toLocaleString() + '곳</b>' + Object.entries(CATS).map(([k, v]) => '<button class="chip on" data-k="' + k + '" style="--c:' + v[1] + '"><i></i>' + v[0] + ' <span id="n' + k + '"></span></button>').join('') + '<button class="sw on" id="bsat">위성</button><button class="sw" id="bdist">지적</button>';
+  const cnt = {}; P.forEach(p => { cnt[p[2]] = (cnt[p[2]] || 0) + 1; }); Object.keys(CATS).forEach(k => { $('n' + k).textContent = (cnt[k] || 0).toLocaleString(); });
+  const iw = new kakao.maps.InfoWindow({removable: true, zIndex: 9}); let cur = null;
+  const bounds = new kakao.maps.LatLngBounds();
+  P.forEach(p => {
+    const [lat, lng, k, lot, gun, co, when, nu, du] = p, c = (CATS[k] || CATS[3])[1], ll = new kakao.maps.LatLng(lat, lng);
+    const el = document.createElement('div'); el.className = 'dot'; el.style.setProperty('--c', c);
+    const ov = new kakao.maps.CustomOverlay({position: ll, content: el, yAnchor: .5, xAnchor: .5, zIndex: 3, map});
+    el.addEventListener('click', e => {
+      e.stopPropagation(); if (cur) cur.classList.remove('sel'); el.classList.add('sel'); cur = el;
+      const q = encodeURIComponent('충청북도 ' + gun + ' ' + lot);
+      iw.setContent('<div class="iw"><b>' + esc(lot) + '</b> <small>' + esc(gun) + '</small><br><span style="color:' + (k == 2 ? '#169b00' : k == 1 ? '#0086a3' : k == 3 ? '#2563eb' : '#a200c9') + ';font-weight:800">' + esc((CATS[k] || [''])[0]) + '</span> <small>' + esc(when) + '</small><br>' + esc(co) +
+        '<br><a href="https://map.naver.com/p/search/' + q + '" target="_blank" rel="noopener">N 네이버지도</a>' + (nu ? '<a href="' + esc(nu) + '" target="_blank" rel="noopener">네이버 광고</a>' : '') + (du ? '<a href="' + esc(du) + '" target="_blank" rel="noopener">디스코 광고</a>' : '') + '</div>');
+      iw.setPosition(ll); iw.open(map);
+    });
+    items.push({k, ov}); bounds.extend(ll);
+  });
+  if (P.length) map.setBounds(bounds, 60, 60, 60, 60);
+  map.addListener('click', () => { iw.close(); if (cur) cur.classList.remove('sel'); });
+  bar.addEventListener('click', e => {
+    const b = e.target.closest('.chip');
+    if (b) { const k = +b.dataset.k; on.has(k) ? on.delete(k) : on.add(k); b.classList.toggle('on', on.has(k)); items.forEach(i => i.ov.setMap(on.has(i.k) ? map : null)); return; }
+    if (e.target.id === 'bsat') { sat = !sat; map.setMapTypeId(sat ? kakao.maps.MapTypeId.HYBRID : kakao.maps.MapTypeId.ROADMAP); e.target.classList.toggle('on', sat); }
+    if (e.target.id === 'bdist') { dist = !dist; dist ? map.addOverlayMapTypeId(kakao.maps.MapTypeId.USE_DISTRICT) : map.removeOverlayMapTypeId(kakao.maps.MapTypeId.USE_DISTRICT); e.target.classList.toggle('on', dist); }
+  });
+  if (!P.length) say('표시할 매물이 없습니다. 공실공장체크 화면의 "통합지도" 버튼으로 열어 주세요.');
+}
+async function findKey() {
+  if (KAKAO_KEY) return KAKAO_KEY;
+  const re = /appkey=([0-9a-zA-Z]{20,})/;
+  const seen = new Set(), q = ['./', './index.html'];
+  for (let i = 0; i < q.length && i < 12; i++) {
+    if (seen.has(q[i])) continue; seen.add(q[i]);
+    try {
+      const t = await (await fetch(q[i], {cache: 'no-store'})).text(), m = re.exec(t); if (m) return m[1];
+      (t.match(/(?:src|href)="([^"#?]+\.(?:js|html))"/g) || []).forEach(x => { const u = x.replace(/^(?:src|href)="|"$/g, ''); if (!/^https?:|^\/\//.test(u) && !seen.has(u) && !/gongsil-map/.test(u)) q.push(u); });
+    } catch (e) {}
+  }
+  return '';
+}
+findKey().then(k => {
+  if (!k) { say('카카오 키를 못 찾았습니다. 파일 위쪽 KAKAO_KEY에 키를 직접 넣어 주세요.'); return; }
+  const s = document.createElement('script'); s.src = 'https://dapi.kakao.com/v2/maps/sdk.js?appkey=' + k + '&autoload=false';
+  s.onload = () => kakao.maps.load(boot); s.onerror = () => say('카카오 지도를 불러오지 못했습니다. 키와 등록한 사이트 주소를 확인하세요.'); document.head.appendChild(s);
+});
+</script></body></html>
