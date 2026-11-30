@@ -80,6 +80,7 @@ function boot() {
     el.addEventListener('click', e => { e.stopPropagation(); openInfo(); });
     items.push({k, ov}); bounds.extend(ll);
   };
+  try { if (window.opener) P.forEach(p => { const k = p[17]; if (k && (k in NC) && !!NC[k] !== !!p[16]) window.opener.postMessage({xnc: k, on: !!NC[k]}, '*'); }); } catch (e) {}
   const todo = []; P.forEach(p => { if (p[0]) addPt(p); else if (p[3]) todo.push(p); });
   const gc = new kakao.maps.services.Geocoder(); let cache = {}; try { cache = JSON.parse(localStorage.getItem('gc1') || '{}'); } catch (e) {}
   let gi = 0; const fit = () => { if (items.length) map.setBounds(bounds, 60, 60, 60, 60); };
