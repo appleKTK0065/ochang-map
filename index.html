@@ -73,6 +73,8 @@ button,input{font:inherit;color:inherit}
 #map{min-width:0;min-height:0;background:var(--line-soft)}
 .side{min-height:0;overflow:auto;background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column}
 .side h2{margin:0;font-size:13px;color:var(--muted);font-weight:700;padding:9px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:1}
+.sqw{position:sticky;top:34px;z-index:1;background:var(--panel);padding:8px 10px;border-bottom:1px solid var(--line)}
+.sqw input{display:block;width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid var(--line);border-radius:9px;font-size:16px;background:var(--panel);color:var(--fg)}
 .grp{border:none;border-bottom:1px solid var(--line-soft);background:transparent;text-align:left;padding:8px 14px;cursor:pointer;display:flex;flex-direction:column;gap:1px;width:100%}
 .grp:hover{background:var(--row-hover)}
 .grp.on{background:var(--accent-soft)}
@@ -165,6 +167,7 @@ button,input{font:inherit;color:inherit}
   <div id="map" role="application" aria-label="오창읍 지도"></div>
   <aside class="side" id="side">
     <h2 id="sideHead">지번 목록</h2>
+    <div class="sqw"><input type="search" id="sq" placeholder="건물명·지번 검색 (예: 고려빌, 405-2)" autocomplete="off" aria-label="건물명 또는 지번 검색"></div>
     <div class="list" id="list"></div>
   </aside>
 </div>
@@ -320,16 +323,18 @@ function start(){
   const shown=()=>G.filter(g=>g.vis.length);
   function renderList(){
     const list=shown(), miss=G.filter(g=>g.done&&!g.pos).length, nRooms=list.reduce((a,g)=>a+g.vis.length,0);
-    $('sideHead').textContent=`지번 목록 · ${list.length}곳${miss?` (위치 못 찾음 ${miss})`:''}`;
+    const qs=($('sq')?$('sq').value:'').toLowerCase().split(/\s+/).filter(Boolean), view=qs.length?list.filter(g=>{ const h=((villasOf(g)||'')+' '+g.addr+' '+g.vis.map(r=>(r.u||'')+'호 '+(r.u||'')).join(' ')).toLowerCase().replace(/\s+/g,''); return qs.every(t=>h.includes(t)); }):list;
+    $('sideHead').textContent=`지번 목록 · ${qs.length?view.length+' / ':''}${list.length}곳${miss?` (위치 못 찾음 ${miss})`:''}`;
     $('fSum').innerHTML=G.length?`공실 <b>${nRooms}</b>건 · 지번 <b>${list.length}</b>곳${activeCount()?' (필터 적용)':''}`:'';
     $('fRes').innerHTML=`조건에 맞는 공실 <b>${nRooms}</b>건 · 지번 ${list.length}곳`;
     const c=activeCount(); $('fCount').hidden=!c; $('fCount').textContent=c; $('fBtn').classList.toggle('on',!!c);
     $('list').innerHTML=!G.length?'<p class="note">매물장에서 왼쪽 위 <b>통합지도</b>를 누르면 매물이 빨간 점으로 표시됩니다.</p>'
-      :!list.length?'<p class="note">필터 조건에 맞는 매물이 없습니다. <b>필터</b>에서 조건을 줄여 보세요.</p>'
-      :list.map(g=>`<button type="button" class="grp${active===g?' on':''}" data-a="${esc(g.addr)}"><span class="t${g.done&&!g.pos?' miss':''}"><i></i>${esc(villasOf(g)||g.addr)}</span>
+      :!view.length?(qs.length?'<p class="note">검색 결과가 없습니다.</p>':'<p class="note">필터 조건에 맞는 매물이 없습니다. <b>필터</b>에서 조건을 줄여 보세요.</p>')
+      :view.map(g=>`<button type="button" class="grp${active===g?' on':''}" data-a="${esc(g.addr)}"><span class="t${g.done&&!g.pos?' miss':''}"><i></i>${esc(villasOf(g)||g.addr)}</span>
         <span class="a">${esc(g.addr)}${g.done&&!g.pos?' · 위치를 못 찾았습니다':''}${g.pos&&g.pos.approx?' · 근사 위치':''}</span>
         <span class="r">${g.vis.map(r=>`${esc(r.u||'')} ${fmt(r.d)}/${fmt(r.r)}`).join(' · ')}</span></button>`).join('');
   }
+  $('sq').addEventListener('input',renderList); $('sq').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const b=$('list').querySelector('.grp'); if(b)b.click(); } });
   $('list').onclick=e=>{ const b=e.target.closest('.grp'); if(!b)return; const g=G.find(x=>x.addr===b.dataset.a);
     if(g&&g.pos){ if(!pinsOn)setPins(true,false); map.setLevel(Math.min(map.getLevel(),3)); open(g); } };
 
