@@ -135,6 +135,28 @@ button,input{font:inherit;color:inherit}
   .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
   .side{border-left:none;border-top:1px solid var(--line);max-height:34vh;padding-bottom:env(safe-area-inset-bottom,0px)}
 }
+
+/* 공실보기: 네이버 부동산 진천·음성 원투룸/다가구 (형광 연두 = 원·투룸, 형광 노랑 = 다가구) */
+.tg.rmb i{background:#c6ff00;border-color:#fff;box-shadow:0 0 0 1px #7a9a00}
+.tg.rmb[aria-pressed="true"]{border-color:#7a9a00;background:#f3ffc2;color:#3d4d00}
+.tg.rmb[aria-pressed="true"] i{background:#b6f500;box-shadow:0 0 0 1px #6f8f00,0 0 8px 2px rgba(182,245,0,.8)}
+.tg.rmb svg{width:17px;height:17px;flex:none}
+.tg.rmb b{display:inline-grid;place-items:center;min-width:22px;height:19px;padding:0 6px;border-radius:999px;background:#c6ff00;color:#1d2600;font-size:12px;box-shadow:0 0 0 1px #7a9a00}
+.rm{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.rm .rd{width:14px;height:14px;border-radius:50%;background:#b6ff00;border:2px solid #1f2a00;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 10px 3px rgba(182,255,0,.85)}
+.rm.mf .rd{background:#fff200;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 0 10px 3px rgba(255,242,0,.9)}
+.rm .rn{position:absolute;top:-9px;left:9px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:#1f2a00;color:#eaff5a;font-size:10.5px;font-weight:800;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.rm.ap .rd{border-style:dashed}
+.rm.nw .rd{animation:rmNew 1.2s ease-in-out infinite}
+@keyframes rmNew{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
+.rinfo{background:#fff;color:#172126;border-radius:9px;box-shadow:0 4px 16px rgba(0,0,0,.35);padding:10px 12px;min-width:240px;max-width:340px;max-height:46vh;overflow:auto;font-family:var(--font);font-size:13px;line-height:1.45;margin-bottom:20px;border-top:4px solid #b6ff00}
+.rinfo h3{margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.rinfo h3 button{border:none;background:none;cursor:pointer;font-size:15px;color:#5a6a72;padding:0 2px}
+.rinfo ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+.rinfo li{border-top:1px solid #e7ecee;padding-top:6px}.rinfo li:first-child{border-top:none;padding-top:0}
+.rinfo li b{color:#3d5200}.rinfo li small{display:block;color:#5a6a72;font-size:12px}
+.rinfo li a{color:#0a8a43;font-weight:700;text-decoration:none;font-size:12.5px}
+.rinfo .nw{background:#ff3b30;color:#fff;border-radius:4px;padding:0 4px;font-size:10.5px;font-weight:800;margin-left:4px}
 </style>
 </head>
 <body>
@@ -143,6 +165,7 @@ button,input{font:inherit;color:inherit}
   <button type="button" class="fbtn" id="fBtn" aria-expanded="false" aria-controls="fpanel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>필터<b id="fCount" hidden></b></button>
   <span class="fsum" id="fSum"></span>
   <span class="sp"></span>
+  <button type="button" class="tg rmb" id="tRooms" aria-pressed="false" title="네이버 부동산 진천·음성 원룸·투룸·다가구 공실을 형광 연두/노랑 점으로 표시"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>공실보기 <b id="rmN" title="지금 지도 화면 안에 보이는 공실 수">0</b></button>
   <button type="button" class="tg" id="tPins" aria-pressed="true" title="눌러서 매물 빨간 점을 모두 보이기 / 숨기기"><i aria-hidden="true"></i>매물보기</button>
   <button type="button" class="tg" id="tGps" aria-pressed="false" title="내 위치를 지도에 표시">📍 내위치</button>
   <div class="seg" role="group" aria-label="지도 종류">
@@ -351,6 +374,35 @@ function start(){
     $('main').classList.toggle('nolist',!on); setTimeout(()=>map.relayout(),0);
     if(on&&fit!==false)setTimeout(fitAll,30); }
   $('tPins').onclick=()=>setPins(!pinsOn);
+
+
+  // ---- 공실보기: 네이버 부동산 진천·음성 원룸/투룸(C01)·다가구(C03) → rooms.json (매일 자동 갱신) ----
+  (function(){
+    let RM=null, rmOn=store('om-rooms')==='1', rmItems=[], rmInfo=null, rmFit=false;
+    const tradeTxt=r=>r.tr==='B2'?'월세 '+fmt(r.dp)+'/'+fmt(r.rt):r.tr==='B1'?'전세 '+fmt(r.dp):'매매 '+(r.dl>=10000?(Math.floor(r.dl/10000)+'억'+(r.dl%10000?' '+fmt(r.dl%10000):'')):fmt(r.dl));
+    const isNew=r=>{ if(!r.dt)return false; return (Date.now()-new Date(r.dt+'T00:00:00+09:00').getTime())<3*864e5; };
+    function jit(r){ if(!r.ap)return [r.la,r.lo]; const n=+r.n, a=((n*9301+49297)%233280)/233280, b=((n*7919+12345)%233280)/233280; return [r.la+(a-.5)*.012, r.lo+(b-.5)*.014]; }
+    function closeR(){ if(rmInfo){ rmInfo.setMap(null); rmInfo=null; } }
+    function openR(it){ closeR(); const el=document.createElement('div'); el.className='rinfo';
+      el.innerHTML='<h3><span>'+esc(it.rows[0].gu+' '+it.rows[0].sc)+' · 공실 '+it.rows.length+'건</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+it.rows.map(r=>
+        '<li><b>'+esc(tradeTxt(r))+'</b>'+(isNew(r)?'<span class="nw">NEW</span>':'')+' <small>'+esc((r.t==='C03'?'다가구/단독':'원·투룸'))+(r.nm?' · '+esc(r.nm):'')+(r.fl?' · '+esc(r.fl)+'층':'')+(r.ex?' · 전용 '+r.ex+'㎡':r.ld?' · 대지 '+r.ld+'㎡':'')+(r.mf?' · 관리비 '+r.mf+'만':'')+'</small>'+
+        (r.ds?'<small>'+esc(r.ds)+'</small>':'')+'<small>'+esc(r.bk)+(r.dt?' · 등록 '+esc(r.dt):'')+(r.ap?' · 대략 위치':'')+'</small><a href="https://fin.land.naver.com/articles/'+esc(r.n)+'" target="_blank" rel="noopener">N 네이버 부동산에서 보기</a></li>').join('')+'</ul>';
+      el.querySelector('button').onclick=closeR;
+      rmInfo=new K.CustomOverlay({position:new K.LatLng(it.la,it.lo),content:el,yAnchor:1,zIndex:12}); rmInfo.setMap(map); }
+    function count(){ if(!RM||!rmOn){ $('rmN').textContent=RM?'0':'…'; return 0; } const b=map.getBounds(); let n=0; rmItems.forEach(it=>{ if(b.contain(it.ll))n+=it.rows.length; }); $('rmN').textContent=n.toLocaleString('ko-KR'); return n; }
+    function paintR(){ rmItems.forEach(it=>it.ov.setMap(rmOn?map:null)); if(!rmOn)closeR(); count(); }
+    function build(){ const g=new Map(); RM.r.forEach(r=>{ if(!r.la||!r.lo)return; const p=jit(r), k=p[0].toFixed(5)+','+p[1].toFixed(5); if(!g.has(k))g.set(k,{la:p[0],lo:p[1],rows:[]}); g.get(k).rows.push(r); });
+      rmItems=[...g.values()].map(it=>{ it.ll=new K.LatLng(it.la,it.lo); const el=document.createElement('div'); const mf=it.rows.some(r=>r.t==='C03')&&!it.rows.some(r=>r.t==='C01');
+        el.className='rm'+(mf?' mf':'')+(it.rows.every(r=>r.ap)?' ap':'')+(it.rows.some(isNew)?' nw':''); el.title=it.rows[0].gu+' '+it.rows[0].sc+' · '+it.rows.length+'건';
+        el.innerHTML='<span class="rd"></span>'+(it.rows.length>1?'<span class="rn">'+it.rows.length+'</span>':''); el.onclick=()=>openR(it);
+        it.ov=new K.CustomOverlay({position:it.ll,content:el,yAnchor:.5,xAnchor:.5,zIndex:6}); return it; }); }
+    function fitR(){ if(!rmItems.length)return; const bd=new K.LatLngBounds(); rmItems.forEach(it=>bd.extend(it.ll)); map.setBounds(bd,60,60,60,60); }
+    function setR(on){ rmOn=on; store('om-rooms',on?'1':'0'); $('tRooms').setAttribute('aria-pressed',on); if(on&&RM&&!rmFit&&!K.__rmNoFit){ rmFit=true; fitR(); } paintR(); if(on&&RM)toast('공실 '+RM.r.length.toLocaleString('ko-KR')+'건 · 네이버 부동산 '+RM.u+' 기준'); }
+    $('tRooms').onclick=()=>{ if(!RM){ toast('공실 자료를 불러오는 중입니다'); rmOn=!rmOn; $('tRooms').setAttribute('aria-pressed',rmOn); return; } setR(!rmOn); };
+    K.event.addListener(map,'idle',count); K.event.addListener(map,'zoom_changed',count);
+    $('tRooms').setAttribute('aria-pressed',rmOn);
+    fetch('rooms.json?'+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{ RM=d; build(); if(rmOn){ rmFit=true; fitR(); } paintR(); $('tRooms').title+=' (자료 '+d.u+' 기준, '+d.r.length+'건)'; }).catch(()=>{ $('rmN').textContent='!'; });
+  })();
 
   let meOv=null, watchId=null; // 내 위치: 깜빡이는 파란 점
   function showMe(p,pan){ const pos=new K.LatLng(p.coords.latitude,p.coords.longitude);
