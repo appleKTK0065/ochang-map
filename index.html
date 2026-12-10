@@ -174,7 +174,7 @@ button,input{font:inherit;color:inherit}
   <span class="sp"></span>
   <button type="button" class="tg rmb" id="tRooms" aria-pressed="false" title="네이버 부동산 진천·음성 원룸·투룸·다가구 공실을 형광 연두/노랑 점으로 표시"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>공실보기 <b id="rmN" title="지금 지도 화면 안에 보이는 공실 수">0</b></button>
   <div class="rmode" id="rMode" role="group" aria-label="공실 거래유형"><button type="button" data-m="rent" aria-pressed="true" title="월세·전세">월세</button><button type="button" data-m="sale" aria-pressed="false">매매</button><button type="button" data-m="all" aria-pressed="false">전체</button></div>
-  <button type="button" class="tg" id="tPins" aria-pressed="true" title="눌러서 매물 빨간 점을 모두 보이기 / 숨기기"><i aria-hidden="true"></i>매물보기</button>
+  <button type="button" class="tg" id="tPins" aria-pressed="true" title="눌러서 매물 빨간 점을 모두 보이기 / 숨기기"><i aria-hidden="true"></i>내매물보기</button>
   <button type="button" class="tg" id="tGps" aria-pressed="false" title="내 위치를 지도에 표시">📍 내위치</button>
   <div class="seg" role="group" aria-label="지도 종류">
     <button type="button" id="tSky" aria-pressed="true" title="위성사진 켜기/끄기">위성</button><button type="button" id="tCad" aria-pressed="false" title="지적편집도 켜기/끄기">지적</button>
@@ -429,7 +429,7 @@ function start(){
     $('tRooms').onclick=()=>{ if(!RM){ toast('공실 자료를 불러오는 중입니다'); rmOn=!rmOn; $('tRooms').setAttribute('aria-pressed',rmOn); return; } setR(!rmOn); };
     K.event.addListener(map,'idle',count); K.event.addListener(map,'zoom_changed',count);
     $('tRooms').setAttribute('aria-pressed',rmOn);
-    fetch('rooms.json?'+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{ d.r=d.r.filter(r=>!/^애플부동산/.test(r.bk||'')); RMALL=d; reRM(); }).catch(()=>{ $('rmN').textContent='!'; });
+    fetch('rooms.json?'+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{ d.r=d.r.filter(r=>!/^애플부동산/.test(r.bk||'')&&!r.ap); // 위치 비공개(좌표 없음) 매물은 표시 안 함 RMALL=d; reRM(); }).catch(()=>{ $('rmN').textContent='!'; });
   })();
 
   let meOv=null, watchId=null; // 내 위치: 깜빡이는 파란 점
