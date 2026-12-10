@@ -174,7 +174,7 @@ button,input{font:inherit;color:inherit}
   <span class="sp"></span>
   <button type="button" class="tg rmb" id="tRooms" aria-pressed="false" title="네이버 부동산 진천·음성 원룸·투룸·다가구 공실을 형광 연두/노랑 점으로 표시"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>공실보기 <b id="rmN" title="지금 지도 화면 안에 보이는 공실 수">0</b></button>
   <div class="rmode" id="rMode" role="group" aria-label="공실 거래유형"><button type="button" data-m="all" aria-pressed="true">전체</button><button type="button" data-m="rent" aria-pressed="false" title="월세·전세">월세</button><button type="button" data-m="sale" aria-pressed="false">매매</button></div>
-  <button type="button" class="hd" id="rHide" aria-pressed="true" title="진짜 단독주택(다가구 아님)을 지도에서 숨김. 단독으로 올라왔지만 다가구 구조로 의심되는 매물은 주황 ★로 남김">단독 숨김</button>
+  <button type="button" class="hd" id="rHide" aria-pressed="true" title="건물 전체가 1층인 단독주택·다세대(빌라)를 숨김. 다가구·다세대·단독 중 2층 이상만 표시">1층 숨김</button>
   <button type="button" class="tg" id="tPins" aria-pressed="true" title="눌러서 매물 빨간 점을 모두 보이기 / 숨기기"><i aria-hidden="true"></i>매물보기</button>
   <button type="button" class="tg" id="tGps" aria-pressed="false" title="내 위치를 지도에 표시">📍 내위치</button>
   <div class="seg" role="group" aria-label="지도 종류">
@@ -392,6 +392,7 @@ function start(){
     const isNew=r=>{ if(!r.dt)return false; return (Date.now()-new Date(r.dt+'T00:00:00+09:00').getTime())<3*864e5; };
     function jit(r){ if(!r.ap)return [r.la,r.lo]; const n=+r.n, a=((n*9301+49297)%233280)/233280, b=((n*7919+12345)%233280)/233280; return [r.la+(a-.5)*.012, r.lo+(b-.5)*.014]; }
     // 내가 이미 갖고 있는 매물(매물장 자료)과 같은 광고는 지도에서 뺌: 내 지번 70m 안(또는 건물명 일치) + 보증금/월세 동일
+    const tfl=r=>+(String(r.fl||'').split('/')[1])||0; const low1=r=>(r.t==='C02'||(r.t==='C03'&&r.g!==2))&&tfl(r)>0&&tfl(r)<2;
     let ownCut=0; let RMODE=store('om-rmode')||'all'; let HIDE=store('om-hide')!=='0'; $('rHide').setAttribute('aria-pressed',HIDE); $('rHide').onclick=()=>{ HIDE=!HIDE; store('om-hide',HIDE?'1':'0'); $('rHide').setAttribute('aria-pressed',HIDE); reRM(); };
     const syncMode=()=>document.querySelectorAll('#rMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===RMODE));
     syncMode(); $('rMode').onclick=e=>{ const b=e.target.closest('button'); if(!b)return; RMODE=b.dataset.m; store('om-rmode',RMODE); syncMode(); reRM(); };
@@ -405,13 +406,13 @@ function start(){
         if(g.rows.some(x=>r.tr==='B2'?(+x.d===r.dp&&+x.r===r.rt):(r.tr==='B1'&&+x.d===r.dp&&!+x.r)))return true; }
       return false; }
     function reRM(){ if(!RMALL)return; rmItems.forEach(it=>it.ov.setMap(null)); closeR();
-      const keep=RMALL.r.filter(r=>(RMODE==='all'||(RMODE==='sale'?r.tr==='A1':r.tr!=='A1'))&&!(HIDE&&r.t==='C03'&&r.g===0)&&!ownMatch(r)); ownCut=RMALL.r.length-keep.length; RM={u:RMALL.u,r:keep}; build(); paintR();
+      const keep=RMALL.r.filter(r=>(RMODE==='all'||(RMODE==='sale'?r.tr==='A1':r.tr!=='A1'))&&!(HIDE&&low1(r))&&!ownMatch(r)); ownCut=RMALL.r.length-keep.length; RM={u:RMALL.u,r:keep}; build(); paintR();
       $('tRooms').title='네이버 부동산 진천·음성 원룸·투룸·다가구 공실 (자료 '+RMALL.u+' 기준, '+keep.length+'건'+(ownCut?', 내 매물과 같은 '+ownCut+'건 제외':'')+')'; }
     window.__rmRe=reRM;
     function closeR(){ if(rmInfo){ rmInfo.setMap(null); rmInfo=null; } }
     function openR(it){ closeR(); const el=document.createElement('div'); el.className='rinfo';
       el.innerHTML='<h3><span>'+esc(it.rows[0].gu+' '+it.rows[0].sc)+' · 공실 '+it.rows.length+'건</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+it.rows.map(r=>
-        '<li><b>'+esc(tradeTxt(r))+'</b>'+(isNew(r)?'<span class="nw">NEW</span>':'')+(r.g===2?'<span class="gt g2">다가구</span>':r.g===1?'<span class="gt g1" title="'+esc(r.gw||'')+'">다가구 의심</span>':r.t==='C03'?'<span class="gt" style="background:#eee;color:#555">단독</span>':'')+'<a class="go" href="https://fin.land.naver.com/articles/'+esc(r.n)+'" target="_blank" rel="noopener">네이버페이 부동산 광고 보기 ↗</a><small>'+esc((r.t==='C03'?'다가구/단독':'원·투룸'))+(r.nm?' · '+esc(r.nm):'')+(r.fl?' · '+esc(r.fl)+'층':'')+(r.ex?' · 전용 '+r.ex+'㎡':r.ld?' · 대지 '+r.ld+'㎡':'')+(r.mf?' · 관리비 '+r.mf+'만':'')+'</small>'+
+        '<li><b>'+esc(tradeTxt(r))+'</b>'+(isNew(r)?'<span class="nw">NEW</span>':'')+(r.g===2?'<span class="gt g2">다가구</span>':r.g===1?'<span class="gt g1" title="'+esc(r.gw||'')+'">다가구 의심</span>':r.t==='C03'?'<span class="gt" style="background:#eee;color:#555">단독</span>':r.t==='C02'?'<span class="gt g2">다세대</span>':'')+'<a class="go" href="https://fin.land.naver.com/articles/'+esc(r.n)+'" target="_blank" rel="noopener">네이버페이 부동산 광고 보기 ↗</a><small>'+esc((r.t==='C03'?'다가구/단독':r.t==='C02'?'다세대/연립':'원·투룸'))+(r.nm?' · '+esc(r.nm):'')+(r.fl?' · '+esc(r.fl)+'층':'')+(r.ex?' · 전용 '+r.ex+'㎡':r.ld?' · 대지 '+r.ld+'㎡':'')+(r.mf?' · 관리비 '+r.mf+'만':'')+'</small>'+
         (r.ds?'<small>'+esc(r.ds)+'</small>':'')+'<small>'+esc(r.bk)+(r.dt?' · 등록 '+esc(r.dt):'')+(r.ap?' · 대략 위치':'')+'</small></li>').join('')+'</ul>';
       el.querySelector('button').onclick=closeR;
       const ll0=new K.LatLng(it.la,it.lo); let py=200, H=$('map').clientHeight; try{ py=map.getProjection().containerPointFromCoords(ll0).y; }catch(e){}
