@@ -429,7 +429,7 @@ function start(){
     $('tRooms').onclick=()=>{ if(!RM){ toast('공실 자료를 불러오는 중입니다'); rmOn=!rmOn; $('tRooms').setAttribute('aria-pressed',rmOn); return; } setR(!rmOn); };
     K.event.addListener(map,'idle',count); K.event.addListener(map,'zoom_changed',count);
     $('tRooms').setAttribute('aria-pressed',rmOn);
-    fetch('rooms.json?'+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{ d.r=d.r.filter(r=>!/^애플부동산/.test(r.bk||'')&&!r.ap); // 위치 비공개(좌표 없음) 매물은 표시 안 함 RMALL=d; reRM(); }).catch(()=>{ $('rmN').textContent='!'; });
+    fetch('rooms.json?'+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{ d.r=d.r.filter(r=>!/^애플부동산/.test(r.bk||'')&&!r.ap); RMALL=d; reRM(); }).catch(()=>{ $('rmN').textContent='!'; });
   })();
 
   let meOv=null, watchId=null; // 내 위치: 깜빡이는 파란 점
