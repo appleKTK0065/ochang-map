@@ -174,7 +174,6 @@ button,input{font:inherit;color:inherit}
   <span class="sp"></span>
   <button type="button" class="tg rmb" id="tRooms" aria-pressed="false" title="네이버 부동산 진천·음성 원룸·투룸·다가구 공실을 형광 연두/노랑 점으로 표시"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>공실보기 <b id="rmN" title="지금 지도 화면 안에 보이는 공실 수">0</b></button>
   <div class="rmode" id="rMode" role="group" aria-label="공실 거래유형"><button type="button" data-m="rent" aria-pressed="true" title="월세·전세">월세</button><button type="button" data-m="sale" aria-pressed="false">매매</button><button type="button" data-m="all" aria-pressed="false">전체</button></div>
-  <button type="button" class="hd" id="rHide" aria-pressed="true" title="건물 전체가 1층인 단독주택·다세대(빌라)를 숨김. 다가구·다세대·단독 중 2층 이상만 표시">1층 숨김</button>
   <button type="button" class="tg" id="tPins" aria-pressed="true" title="눌러서 매물 빨간 점을 모두 보이기 / 숨기기"><i aria-hidden="true"></i>매물보기</button>
   <button type="button" class="tg" id="tGps" aria-pressed="false" title="내 위치를 지도에 표시">📍 내위치</button>
   <div class="seg" role="group" aria-label="지도 종류">
@@ -393,7 +392,7 @@ function start(){
     function jit(r){ if(!r.ap)return [r.la,r.lo]; const n=+r.n, a=((n*9301+49297)%233280)/233280, b=((n*7919+12345)%233280)/233280; return [r.la+(a-.5)*.012, r.lo+(b-.5)*.014]; }
     // 내가 이미 갖고 있는 매물(매물장 자료)과 같은 광고는 지도에서 뺌: 내 지번 70m 안(또는 건물명 일치) + 보증금/월세 동일
     const tfl=r=>+(String(r.fl||'').split('/')[1])||0; const low1=r=>(r.t==='C02'||(r.t==='C03'&&r.g!==2))&&tfl(r)>0&&tfl(r)<2;
-    let ownCut=0; let RMODE='rent'; let HIDE=store('om-hide')!=='0'; $('rHide').setAttribute('aria-pressed',HIDE); $('rHide').onclick=()=>{ HIDE=!HIDE; store('om-hide',HIDE?'1':'0'); $('rHide').setAttribute('aria-pressed',HIDE); reRM(); };
+    let ownCut=0; let RMODE='rent'; const HIDE=true; // 1층짜리 단독·다세대는 항상 숨김(다가구·다세대·단독 중 2층 이상만 표시)
     const syncMode=()=>document.querySelectorAll('#rMode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===RMODE));
     syncMode(); $('rMode').onclick=e=>{ const b=e.target.closest('button'); if(!b)return; RMODE=b.dataset.m; syncMode(); reRM(); };
     const nz=s=>String(s||'').replace(/\s+/g,'');
