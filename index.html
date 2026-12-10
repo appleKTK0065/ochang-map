@@ -257,7 +257,7 @@ document.head.appendChild(sc);
 
 function start(){
   const K=kakao.maps;
-  const map=new K.Map($('map'),{center:new K.LatLng(OCHANG.lat,OCHANG.lng),level:5});
+  const map=new K.Map($('map'),{center:new K.LatLng(36.885186,127.498155),level:5});
   map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
 
   // ---- 위성 / 지적: 각각 켜고 끔. 처음엔 위성만 켜짐 ----
@@ -378,7 +378,7 @@ function start(){
 
   // ---- 공실보기: 네이버 부동산 진천·음성 원룸/투룸(C01)·다가구(C03) → rooms.json (매일 자동 갱신) ----
   (function(){
-    let RM=null, rmOn=store('om-rooms')==='1', rmItems=[], rmInfo=null, rmFit=false;
+    let RM=null, rmOn=store('om-rooms')!=='0', rmItems=[], rmInfo=null, rmFit=true;
     const tradeTxt=r=>r.tr==='B2'?'월세 '+fmt(r.dp)+'/'+fmt(r.rt):r.tr==='B1'?'전세 '+fmt(r.dp):'매매 '+(r.dl>=10000?(Math.floor(r.dl/10000)+'억'+(r.dl%10000?' '+fmt(r.dl%10000):'')):fmt(r.dl));
     const isNew=r=>{ if(!r.dt)return false; return (Date.now()-new Date(r.dt+'T00:00:00+09:00').getTime())<3*864e5; };
     function jit(r){ if(!r.ap)return [r.la,r.lo]; const n=+r.n, a=((n*9301+49297)%233280)/233280, b=((n*7919+12345)%233280)/233280; return [r.la+(a-.5)*.012, r.lo+(b-.5)*.014]; }
@@ -401,7 +401,7 @@ function start(){
     $('tRooms').onclick=()=>{ if(!RM){ toast('공실 자료를 불러오는 중입니다'); rmOn=!rmOn; $('tRooms').setAttribute('aria-pressed',rmOn); return; } setR(!rmOn); };
     K.event.addListener(map,'idle',count); K.event.addListener(map,'zoom_changed',count);
     $('tRooms').setAttribute('aria-pressed',rmOn);
-    fetch('rooms.json?'+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{ RM=d; build(); if(rmOn){ rmFit=true; fitR(); } paintR(); $('tRooms').title+=' (자료 '+d.u+' 기준, '+d.r.length+'건)'; }).catch(()=>{ $('rmN').textContent='!'; });
+    fetch('rooms.json?'+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{ RM=d; build(); paintR(); $('tRooms').title+=' (자료 '+d.u+' 기준, '+d.r.length+'건)'; }).catch(()=>{ $('rmN').textContent='!'; });
   })();
 
   let meOv=null, watchId=null; // 내 위치: 깜빡이는 파란 점
@@ -424,7 +424,7 @@ function start(){
         el.onmouseleave=()=>{ if(matchMedia('(hover:hover)').matches&&active===g)leaveSoon(g); }; // 커서를 내리면 상세창이 사라짐 (클릭해서 연 창은 ✕로 닫음)
         g.ov=new K.CustomOverlay({position:new K.LatLng(g.pos.lat,g.pos.lng),content:el,yAnchor:0.5,zIndex:3}); }
       paintPins(); renderList(); }
-    if(pinsOn)fitAll(); })();
+    })();
 }
 })();
 </script>
