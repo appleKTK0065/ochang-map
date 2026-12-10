@@ -380,10 +380,25 @@ function start(){
 
   // ---- 공실보기: 네이버 부동산 진천·음성 원룸/투룸(C01)·다가구(C03) → rooms.json (매일 자동 갱신) ----
   (function(){
-    let RM=null, rmOn=store('om-rooms')!=='0', rmItems=[], rmInfo=null, rmFit=true;
+    let RMALL=null, RM=null, rmOn=store('om-rooms')!=='0', rmItems=[], rmInfo=null, rmFit=true;
     const tradeTxt=r=>r.tr==='B2'?'월세 '+fmt(r.dp)+'/'+fmt(r.rt):r.tr==='B1'?'전세 '+fmt(r.dp):'매매 '+(r.dl>=10000?(Math.floor(r.dl/10000)+'억'+(r.dl%10000?' '+fmt(r.dl%10000):'')):fmt(r.dl));
     const isNew=r=>{ if(!r.dt)return false; return (Date.now()-new Date(r.dt+'T00:00:00+09:00').getTime())<3*864e5; };
     function jit(r){ if(!r.ap)return [r.la,r.lo]; const n=+r.n, a=((n*9301+49297)%233280)/233280, b=((n*7919+12345)%233280)/233280; return [r.la+(a-.5)*.012, r.lo+(b-.5)*.014]; }
+    // 내가 이미 갖고 있는 매물(매물장 자료)과 같은 광고는 지도에서 뺌: 내 지번 70m 안(또는 건물명 일치) + 보증금/월세 동일
+    let ownCut=0;
+    const nz=s=>String(s||'').replace(/\s+/g,'');
+    function ownMatch(r){ if(!G.length||r.tr==='A1')return false;
+      const nm=nz(r.nm); const generic=/^(일반)?(원룸|투룸|다가구|단독|단독주택|빌라|주택)$/.test(nm);
+      for(const g of G){ let ok=false;
+        if(g.pos&&!r.ap){ const dy=(g.pos.lat-r.la)*111000, dx=(g.pos.lng-r.lo)*89000; ok=Math.hypot(dx,dy)<70; }
+        if(!ok&&nm.length>=2&&!generic){ const v=nz(villasOf(g)); ok=!!v&&(v.includes(nm)||nm.includes(v)); }
+        if(!ok)continue;
+        if(g.rows.some(x=>r.tr==='B2'?(+x.d===r.dp&&+x.r===r.rt):(r.tr==='B1'&&+x.d===r.dp&&!+x.r)))return true; }
+      return false; }
+    function reRM(){ if(!RMALL)return; rmItems.forEach(it=>it.ov.setMap(null)); closeR();
+      const keep=RMALL.r.filter(r=>!ownMatch(r)); ownCut=RMALL.r.length-keep.length; RM={u:RMALL.u,r:keep}; build(); paintR();
+      $('tRooms').title='네이버 부동산 진천·음성 원룸·투룸·다가구 공실 (자료 '+RMALL.u+' 기준, '+keep.length+'건'+(ownCut?', 내 매물과 같은 '+ownCut+'건 제외':'')+')'; }
+    window.__rmRe=reRM;
     function closeR(){ if(rmInfo){ rmInfo.setMap(null); rmInfo=null; } }
     function openR(it){ closeR(); const el=document.createElement('div'); el.className='rinfo';
       el.innerHTML='<h3><span>'+esc(it.rows[0].gu+' '+it.rows[0].sc)+' · 공실 '+it.rows.length+'건</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+it.rows.map(r=>
@@ -403,7 +418,7 @@ function start(){
     $('tRooms').onclick=()=>{ if(!RM){ toast('공실 자료를 불러오는 중입니다'); rmOn=!rmOn; $('tRooms').setAttribute('aria-pressed',rmOn); return; } setR(!rmOn); };
     K.event.addListener(map,'idle',count); K.event.addListener(map,'zoom_changed',count);
     $('tRooms').setAttribute('aria-pressed',rmOn);
-    fetch('rooms.json?'+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{ d.r=d.r.filter(r=>!/^애플부동산/.test(r.bk||'')); RM=d; build(); paintR(); $('tRooms').title+=' (자료 '+d.u+' 기준, '+d.r.length+'건)'; }).catch(()=>{ $('rmN').textContent='!'; });
+    fetch('rooms.json?'+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{ d.r=d.r.filter(r=>!/^애플부동산/.test(r.bk||'')); RMALL=d; reRM(); }).catch(()=>{ $('rmN').textContent='!'; });
   })();
 
   let meOv=null, watchId=null; // 내 위치: 깜빡이는 파란 점
@@ -426,6 +441,7 @@ function start(){
         el.onmouseleave=()=>{ if(matchMedia('(hover:hover)').matches&&active===g)leaveSoon(g); }; // 커서를 내리면 상세창이 사라짐 (클릭해서 연 창은 ✕로 닫음)
         g.ov=new K.CustomOverlay({position:new K.LatLng(g.pos.lat,g.pos.lng),content:el,yAnchor:0.5,zIndex:3}); }
       paintPins(); renderList(); }
+    if(window.__rmRe)window.__rmRe();
     })();
 }
 })();
