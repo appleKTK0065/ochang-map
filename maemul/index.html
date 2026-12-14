@@ -101,6 +101,20 @@ td.dc{text-align:center;padding:6px 1px}
 .doc:focus-visible,.ct button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .dc .none{padding:0;font-size:12px}
 .pic{margin:16px 0 0}.pic h3{margin:0 0 6px;font-size:20px;font-weight:800}.pic img{display:block;width:100%;border:1px solid var(--major);border-radius:8px;background:#fff}.pic a.big{display:block;text-align:center;background:#f76707;color:#fff;font-size:20px;font-weight:800;border-radius:10px;padding:16px;text-decoration:none}
+.vw{position:fixed;inset:0;z-index:50;background:#111;display:flex;flex-direction:column}
+.vw[hidden]{display:none!important}
+.vbar{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#000;color:#fff;flex:none}
+.vback{background:#fff;color:#111;border:0;border-radius:10px;padding:12px 16px;font:inherit;font-size:18px;font-weight:800;cursor:pointer}
+.vcnt{margin-left:auto;font-size:22px;font-weight:800;white-space:nowrap}
+.vttl{padding:6px 14px;background:#000;color:#ddd;font-size:16px;font-weight:700;flex:none}
+.vbody{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:auto}
+.vbody img{max-width:100%;max-height:100%;object-fit:contain;background:#fff}
+.vbody a.big{background:#f76707;color:#fff;font-size:22px;font-weight:800;border-radius:12px;padding:18px 24px;text-decoration:none}
+.vnav{position:absolute;top:50%;transform:translateY(-50%);width:56px;height:84px;border:0;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;font-size:40px;font-weight:800;cursor:pointer}
+.vnav.l{left:6px}.vnav.r{right:6px}.vnav[disabled]{opacity:.25}
+.vfoot{display:flex;gap:10px;padding:10px 12px;background:#000;flex:none}
+.vfoot button{flex:1;padding:14px;border:0;border-radius:10px;font:inherit;font-size:18px;font-weight:800;background:#e9ecef;color:#111;cursor:pointer}
+.vfoot button[disabled]{opacity:.3}
 .err{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;color:var(--muted)}
 .warn{margin:0;font-size:13px;color:var(--muted)}
 @media (min-width:560px){
@@ -118,6 +132,9 @@ td.dc{text-align:center;padding:6px 1px}
   <div class="sample" id="sample" hidden>예시 화면입니다. 받은 링크로 열면 보내 드린 매물이 나옵니다.</div>
   <div id="out"></div>
 </main>
+<div class="vw" id="vw" hidden><div class="vbar"><button class="vback" id="vback" type="button">← 뒤로가기 (표로)</button><span class="vcnt" id="vcnt"></span></div><div class="vttl" id="vttl"></div>
+<div class="vbody" id="vbody"><button class="vnav l" id="vprev" type="button" aria-label="이전 매물장">‹</button><img id="vimg" alt="매물장"><a class="big" id="vbig" hidden target="_blank" rel="noopener">📄 매물장 열기</a><button class="vnav r" id="vnext" type="button" aria-label="다음 매물장">›</button></div>
+<div class="vfoot"><button id="vprev2" type="button">◀ 이전</button><button id="vnext2" type="button">다음 ▶</button></div></div>
 
 <script>
 (function(){
@@ -175,7 +192,7 @@ const SAMPLE={v:3,c:1,rows:[['덕산읍','화상리 000-0',600,3035,15000,1500,0
 const kv=(label,val,cls)=>val?`<div class="kv ${cls||''}"><i>${label}</i><span${cls==='rent'||cls==='sale'?` class="${cls}"`:''}>${esc(val)}</span></div>`:'';
 function rowHtml(x,i){
   const id=/^[\w-]{20,80}$/.test(String(x.doc||''))?x.doc:'';
-  const doc=id?`<a class="doc" href="https://drive.google.com/thumbnail?id=${id}&amp;sz=w1600" target="_blank" rel="noopener" title="매물장 보기" aria-label="${esc(x.emd)} 매물장 보기">${ICON_DOC}</a>`:'<span class="none">없음</span>';
+  const doc=id?`<a class="doc" href="#" data-v="${i}" role="button" title="매물장 보기" aria-label="${esc(x.emd)} 매물장 보기">${ICON_DOC}</a>`:'<span class="none">없음</span>';
   const area=(x.bldg?`<div class="kv b"><i>건물</i><span>${fmtInt(x.bldg)}평</span></div>`:'')+(x.land?`<div class="kv l"><i>토지</i><span>${fmtInt(x.land)}평</span></div>`:'');
   const price=kv('보증금',fmtMan(x.dep),'rent')+kv('월세',x.rent?fmtInt(x.rent)+'만':'','rent')+kv('매매',fmtMan(x.price),'sale');
   const km=/^([\d,.]+)\s*kw$/i.exec(String(x.kw||'').trim());
@@ -186,7 +203,7 @@ function rowHtml(x,i){
     <td class="sp"><div class="kw">${kwHtml}</div><div>${x.hoist?`<span class="ho">${esc(x.hoist)}</span>`:'<span class="no">없음</span>'}</div></td>
     <td class="dc">${doc}</td></tr>`;
 }
-const CIRC=['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
+let VROWS=[];const CIRC=['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
 const docId=x=>/^[\w-]{20,80}$/.test(String(x.doc||''))?x.doc:'';
 function picsHtml(rows){ return rows.map((x,i)=>{ const id=docId(x); if(!id)return ''; const no=CIRC[i]||(i+1);
   return '<section class="pic"><h3>'+no+' '+esc(x.emd||'')+' '+esc(x.jibun||'')+' 매물장</h3><img data-id="'+id+'" alt="매물장" loading="lazy" src="https://drive.google.com/thumbnail?id='+id+'&sz=w1600"><a class="big" hidden href="https://drive.google.com/file/d/'+id+'/view" target="_blank" rel="noopener">📄 매물장 열기</a></section>'; }).join(''); }
@@ -205,8 +222,8 @@ function render(D,isSample){
     `<div class="tbox"><table aria-label="매물 목록">
     <colgroup><col class="c-loc"><col class="c-ar"><col class="c-pr"><col class="c-sp"><col class="c-dc"></colgroup>
     <thead><tr><th>위치</th><th>면적</th><th>가격</th><th class="th-sp">전기<small>호이스트</small></th><th class="th-dc">매물장</th></tr></thead>
-    <tbody>${rows.map(rowHtml).join('')}</tbody></table></div>`+picsHtml(rows);
-  wirePics();
+    <tbody>${rows.map(rowHtml).join('')}</tbody></table></div>`;
+  VROWS=rows.map((x,i)=>({i,id:docId(x),t:(x.emd||'')+' '+(x.jibun||'')})).filter(v=>v.id);
 }
 async function boot(){
   const h=decodeURIComponent(location.hash.replace(/^#/,''));
@@ -223,7 +240,22 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-copy]'); 
   const lbl=b.querySelector('span')||b, tel=b.parentElement.querySelector('.tel');
   Promise.resolve().then(()=>navigator.clipboard.writeText(t)).then(()=>{ lbl.textContent='복사됨 ✓'; setTimeout(()=>lbl.textContent='번호 복사',1500); })
     .catch(()=>{ if(!tel)return; const r=document.createRange(); r.selectNodeContents(tel); const s=getSelection(); s.removeAllRanges(); s.addRange(r); lbl.textContent='번호를 길게 눌러 복사'; }); });
-addEventListener('hashchange',boot);
+let vi=0,vopen=false,tried=0;
+function vshow(k){ if(k<0||k>=VROWS.length)return; vi=k; const v=VROWS[k]; tried=0;
+  $('vcnt').textContent=(k+1)+' / '+VROWS.length; $('vttl').textContent=(CIRC[v.i]||(v.i+1))+' '+v.t+' 매물장';
+  $('vbig').hidden=true; const im=$('vimg'); im.hidden=false; im.src='https://drive.google.com/thumbnail?id='+v.id+'&sz=w1600';
+  $('vbig').href='https://drive.google.com/file/d/'+v.id+'/view';
+  for(const id of ['vprev','vprev2'])$(id).disabled=k===0; for(const id of ['vnext','vnext2'])$(id).disabled=k===VROWS.length-1; }
+$('vimg').addEventListener('error',()=>{ const v=VROWS[vi]; if(!tried){ tried=1; $('vimg').src='https://lh3.googleusercontent.com/d/'+v.id+'=w1600'; } else { $('vimg').hidden=true; $('vbig').hidden=false; } });
+function vopenAt(rowIdx){ const k=VROWS.findIndex(v=>v.i===rowIdx); if(k<0)return; $('vw').hidden=false; document.body.style.overflow='hidden'; vshow(k); if(!vopen){ vopen=true; history.pushState({v:1},''); } }
+function vclose(fromPop){ if(!vopen)return; vopen=false; $('vw').hidden=true; document.body.style.overflow=''; if(!fromPop)history.back(); }
+document.addEventListener('click',e=>{ const a=e.target.closest('a.doc[data-v]'); if(!a)return; e.preventDefault(); vopenAt(+a.dataset.v); });
+$('vback').onclick=()=>vclose(false); $('vprev').onclick=$('vprev2').onclick=()=>vshow(vi-1); $('vnext').onclick=$('vnext2').onclick=()=>vshow(vi+1);
+addEventListener('popstate',()=>vclose(true));
+document.addEventListener('keydown',e=>{ if(!vopen)return; if(e.key==='ArrowRight')vshow(vi+1); else if(e.key==='ArrowLeft')vshow(vi-1); else if(e.key==='Escape')vclose(false); });
+let tx=null; $('vbody').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+$('vbody').addEventListener('touchend',e=>{ if(tx==null)return; const dx=e.changedTouches[0].clientX-tx; tx=null; if(Math.abs(dx)>60)vshow(vi+(dx<0?1:-1)); });
+addEventListener('hashchange',()=>{ if(!vopen)boot(); });
 boot();
 })();
 </script>
