@@ -385,8 +385,8 @@ function start(){
   // "충청북도 청주시 청원구 오창읍 양청리 701-3" → "양청리 701-3"
   const shortAddr=a=>String(a||'').replace(/^.*오창읍\s*/,'')||a;
   function closeInfo(){ if(info){ info.setMap(null); info=null; } if(active&&active.el)active.el.classList.remove('on'); active=null; document.querySelectorAll('.grp.on').forEach(b=>b.classList.remove('on')); }
-  function open(g,noPan){
-    if(!g.pos||!g.vis.length)return; if(g.mi&&g.mi.mg===g&&g.el&&g.el.classList.contains('ov')&&window.__rmBoth)return window.__rmBoth(g,g.mi,noPan); closeInfo(); active=g; sticky=noPan?null:g; if(g.el)g.el.classList.add('on');
+  function open(g,noPan,stay){
+    if(!g.pos||!g.vis.length)return; if(g.mi&&g.mi.mg===g&&g.el&&g.el.classList.contains('ov')&&window.__rmBoth)return window.__rmBoth(g,g.mi,noPan,stay); closeInfo(); active=g; sticky=noPan?null:g; if(g.el)g.el.classList.add('on');
     document.querySelectorAll('.grp').forEach(b=>b.classList.toggle('on',b.dataset.a===g.addr));
     const el=document.createElement('div'); el.className='info';
     el.innerHTML=`<h3><span>${esc(villasOf(g)||g.rows[0].j||'')}</span><button type="button" aria-label="닫기">✕</button></h3>
@@ -395,7 +395,7 @@ function start(){
     el.querySelector('button').onclick=closeInfo;
     el.onmouseenter=()=>clearTimeout(hoverT); el.onmouseleave=()=>{ if(matchMedia('(hover:hover)').matches)leaveSoon(g); };
     info=new K.CustomOverlay({position:new K.LatLng(g.pos.lat,g.pos.lng),content:el,yAnchor:1,zIndex:10}); info.setMap(map);
-    if(!noPan)map.panTo(new K.LatLng(g.pos.lat,g.pos.lng));
+    if(!noPan&&!stay)map.panTo(new K.LatLng(g.pos.lat,g.pos.lng));
   }
 
   // ---- 지번 목록 (오른쪽, 핸드폰은 아래) ----
@@ -492,7 +492,7 @@ function start(){
     function closeR(){ if(rmInfo){ rmInfo.setMap(null); rmInfo=null; } }
     function adLis(it){ return it.rows.map(r=>'<li><b>'+esc(tradeTxt(r))+'</b>'+(isNew(r)?'<span class="nw">NEW</span>':'')+(r.g===2?'<span class="gt g2">다가구</span>':r.g===1?'<span class="gt g1">다가구 의심</span>':r.t==='C03'?'<span class="gt" style="background:#eee;color:#555">단독</span>':r.t==='C02'?'<span class="gt g2">다세대</span>':'')+'<small>'+esc((r.t==='C03'?'다가구/단독':r.t==='C02'?'다세대/연립':'원·투룸'))+(r.nm?' · '+esc(r.nm):'')+(r.fl?' · '+esc(r.fl)+'층':'')+(r.ex?' · 전용 '+r.ex+'㎡':r.ld?' · 대지 '+r.ld+'㎡':'')+(r.mf?' · 관리비 '+r.mf+'만':'')+'</small>'+(r.ds?'<small>'+esc(r.ds)+'</small>':'')+'<small>'+esc(r.bk)+(r.dt?' · 등록 '+esc(r.dt):'')+(r.ap?' · 대략 위치':'')+'</small><div class="gor"><a class="go2" href="https://fin.land.naver.com/articles/'+esc(r.n)+'" target="_blank" rel="noopener">네이버부동산 광고 보기 ↗</a></div></li>').join(''); }
     // 빨강+초록이 겹친 곳: 왼쪽 = 내 시트 정보, 오른쪽 = 다른 부동산 광고현황 (+ 오른쪽 아래 네이버 광고 링크)
-    function openBoth(g,it,noPan){ closeInfo(); closeR(); active=g; sticky=g; if(g.el)g.el.classList.add('on');
+    function openBoth(g,it,noPan,stay){ closeInfo(); closeR(); active=g; sticky=g; if(g.el)g.el.classList.add('on');
       document.querySelectorAll('.grp').forEach(b=>b.classList.toggle('on',b.dataset.a===g.addr));
       const el=document.createElement('div'); el.className='cmb';
       el.innerHTML='<div class="info cl"><h3><span>'+esc(villasOf(g)||g.rows[0].j||'')+'</span></h3><div class="a">'+esc(shortAddr(g.addr))+(g.pos.approx?' (근사 위치)':'')+'</div><div class="cap">내 시트 정보</div><ul>'+roomsHtml(g)+'</ul><a href="https://map.naver.com/p/search/'+encodeURIComponent(g.addr)+'" target="_blank" rel="noopener">N 네이버지도에서 보기</a></div>'
@@ -502,9 +502,9 @@ function start(){
       const below=py<H*0.5; const avail=Math.max(140,(below?H-py:py)-50); el.style.maxHeight=Math.min(Math.round(H*0.6),avail)+'px';
       if(below){ el.style.marginBottom='0'; el.style.marginTop='36px'; }
       info=new K.CustomOverlay({position:ll,content:el,yAnchor:below?0:1,zIndex:12}); info.setMap(map);
-      if(!noPan)map.panTo(ll); }
+      if(!noPan&&!stay)map.panTo(ll); }
     window.__rmBoth=openBoth;
-    function openR(it){ if(it.mg&&it.mg.pos&&it.mg.vis&&it.mg.vis.length&&it.mg.el&&it.mg.el.classList.contains('ov'))return openBoth(it.mg,it,false); closeR(); const el=document.createElement('div'); el.className='rinfo';
+    function openR(it){ if(it.mg&&it.mg.pos&&it.mg.vis&&it.mg.vis.length&&it.mg.el&&it.mg.el.classList.contains('ov'))return openBoth(it.mg,it,false,true); closeR(); const el=document.createElement('div'); el.className='rinfo';
       el.innerHTML='<h3><span>'+esc(it.rows[0].gu+' '+it.rows[0].sc)+' · 공실 '+it.rows.length+'건</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+it.rows.map(r=>
         '<li><b>'+esc(tradeTxt(r))+'</b>'+(isNew(r)?'<span class="nw">NEW</span>':'')+(r.g===2?'<span class="gt g2">다가구</span>':r.g===1?'<span class="gt g1" title="'+esc(r.gw||'')+'">다가구 의심</span>':r.t==='C03'?'<span class="gt" style="background:#eee;color:#555">단독</span>':r.t==='C02'?'<span class="gt g2">다세대</span>':'')+'<a class="go" href="https://fin.land.naver.com/articles/'+esc(r.n)+'" target="_blank" rel="noopener">네이버페이 부동산 광고 보기 ↗</a><small>'+esc((r.t==='C03'?'다가구/단독':r.t==='C02'?'다세대/연립':'원·투룸'))+(r.nm?' · '+esc(r.nm):'')+(r.fl?' · '+esc(r.fl)+'층':'')+(r.ex?' · 전용 '+r.ex+'㎡':r.ld?' · 대지 '+r.ld+'㎡':'')+(r.mf?' · 관리비 '+r.mf+'만':'')+'</small>'+
         (r.ds?'<small>'+esc(r.ds)+'</small>':'')+'<small>'+esc(r.bk)+(r.dt?' · 등록 '+esc(r.dt):'')+(r.ap?' · 대략 위치':'')+'</small></li>').join('')+'</ul>';
@@ -542,7 +542,7 @@ function start(){
   (async()=>{ for(const g of G){ g.pos=await locate(g); g.done=true;
       if(g.pos){ const el=document.createElement('div'); el.className='pin';
         el.innerHTML=`<span class="dot"></span><span class="n"></span><span class="lb">${esc(g.rows[0].v||g.rows[0].j||'')}</span>`;
-        el.onclick=()=>open(g); g.el=el;
+        el.onclick=()=>open(g,false,true); g.el=el;
         g.ov=new K.CustomOverlay({position:new K.LatLng(g.pos.lat,g.pos.lng),content:el,yAnchor:0,zIndex:3}); }
       paintPins(); renderList(); }
     if(window.__rmRe)window.__rmRe();
