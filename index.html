@@ -300,7 +300,10 @@ document.head.appendChild(sc);
 
 function start(){
   const K=kakao.maps;
-  const map=new K.Map($('map'),{center:new K.LatLng(36.885186,127.498155),level:5});
+  // 시작 위치: 오창 권역이면 오창읍, 진천·음성 권역이면 덕산읍
+  const _ocN=((payload&&payload.p)||[]).filter(r=>/오창|청주/.test(r.a||'')).length, _jcN=((payload&&payload.p)||[]).filter(r=>/진천군|음성군/.test(r.a||'')).length;
+  const _rg=payload&&payload.rg; const IS_OC=_rg?(_rg!=='jc'&&!(/jc|jin|음성|진천/i.test(_rg))):(_ocN>_jcN);
+  const map=new K.Map($('map'),{center:IS_OC?new K.LatLng(OCHANG.lat,OCHANG.lng):new K.LatLng(36.885186,127.498155),level:5});
   map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
 
   // ---- 위성 / 지적: 각각 켜고 끔. 처음엔 위성만 켜짐 ----
