@@ -437,7 +437,7 @@ function start(){
 
   // ---- 공실보기: 네이버 부동산 진천·음성 원룸/투룸(C01)·다가구(C03) → rooms.json (매일 자동 갱신) ----
   (function(){
-    let RMALL=null, RM=null, rmOn=store('om-rooms')!=='0', rmItems=[], rmInfo=null, rmFit=true;
+    let RMALL=null, RM=null, rmOn=false /* 시작할 때 외부매물은 항상 꺼짐 */, rmItems=[], rmInfo=null, rmFit=true;
     const tradeTxt=r=>r.tr==='B2'?'월세 '+fmt(r.dp)+'/'+fmt(r.rt):r.tr==='B1'?'전세 '+fmt(r.dp):'매매 '+(r.dl>=10000?(Math.floor(r.dl/10000)+'억'+(r.dl%10000?' '+fmt(r.dl%10000):'')):fmt(r.dl));
     const isHot=r=>{ if(!r.dt)return false; return (Date.now()-new Date(r.dt+'T00:00:00+09:00').getTime())<3*864e5; };
     const isNew=r=>{ if(!r.dt)return false; return (Date.now()-new Date(r.dt+'T00:00:00+09:00').getTime())<7*864e5; };
