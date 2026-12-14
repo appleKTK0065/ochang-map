@@ -13,8 +13,8 @@ const $=id=>document.getElementById(id);
 function dec(){ try{ const h=decodeURIComponent(location.hash.slice(1)); const b=h.replace(/-/g,'+').replace(/_/g,'/'); return JSON.parse(decodeURIComponent(escape(atob(b+'='.repeat((4-b.length%4)%4))))); }catch(e){ return null; } }
 function loadImg(src){ return new Promise(r=>{ const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>r(i.naturalWidth>50?i:null); i.onerror=()=>r(null); i.src=src; setTimeout(()=>r(null),20000); }); }
 async function getImg(id){ if(!id)return null; for(const u of ['https://lh3.googleusercontent.com/d/'+id+'=w1600','https://docs.google.com/presentation/d/'+id+'/export/png','https://drive.google.com/thumbnail?id='+id+'&sz=w1600']){ const i=await loadImg(u); if(i)return i; } return null; }
-function wrap(ctx,text,maxW){ const out=[]; let cur=''; for(const ch of String(text)){ if(ctx.measureText(cur+ch).width>maxW&&cur){ out.push(cur); cur=ch; } else cur+=ch; } if(cur)out.push(cur); return out; }
-const COL=[62,380,140,140,286], X0=36;
+function wrap(ctx,text,maxW){ const words=String(text).split(' '); const out=[]; let cur=''; for(const w of words){ const t=cur?cur+' '+w:w; if(ctx.measureText(t).width>maxW&&cur){ out.push(cur); cur=w; } else cur=t; } if(cur)out.push(cur); return out; }
+const COL=[62,420,126,126,274], X0=36;
 function head(ctx,D,pg,np){ let y=0; const o=D.o;
   if(o){ ctx.fillStyle='#111'; ctx.font='800 34px '+F; ctx.fillText((o.n||'')+(o.r?'  대표 '+o.r:''),36,52);
     ctx.fillStyle='#1d4ed8'; ctx.font='800 58px '+F; ctx.fillText(o.t||'',36,120);
@@ -23,10 +23,10 @@ function head(ctx,D,pg,np){ let y=0; const o=D.o;
   ctx.fillStyle='#667780'; ctx.font='500 24px '+F; ctx.fillText('매물 '+D.rows.length+'건 · '+(D.d||'')+(np>1?'  ('+pg+'/'+np+'장)':''),36,y+22); return y+36; }
 function table(ctx,rows,start,y){ let x=X0; const hh=48; ctx.fillStyle='#eef3f5'; ctx.fillRect(X0,y,1008,hh); ctx.strokeStyle='#5c7280'; ctx.lineWidth=2;
   ctx.fillStyle='#172126'; ctx.font='800 26px '+F; ctx.textAlign='center'; let cx=X0; ['번호','소재지','건물면적','토지면적','가격'].forEach((t,i)=>{ ctx.fillText(t,cx+COL[i]/2,y+33); cx+=COL[i]; });
-  y+=hh; const rh=[]; rows.forEach(r=>{ ctx.font='600 30px '+F; const n=wrap(ctx,r.a,COL[1]-24).length; const pl=(r.p||[]).length; rh.push(Math.max(104,Math.max(n,pl)*44+30)); });
+  y+=hh; const rh=[]; rows.forEach(r=>{ ctx.font='600 29px '+F; const n=wrap(ctx,r.a,COL[1]-24).length; const pl=(r.p||[]).length; rh.push(Math.max(104,Math.max(n,pl)*44+30)); });
   rows.forEach((r,i)=>{ const h=rh[i]; ctx.fillStyle=i%2?'#f3f7f8':'#fff'; ctx.fillRect(X0,y,1008,h); let cx2=X0; ctx.textAlign='left'; ctx.fillStyle='#172126';
     ctx.font='700 32px '+F; ctx.textAlign='center'; ctx.fillText(CI[start+i]||String(start+i+1),cx2+COL[0]/2,y+h/2+11); cx2+=COL[0];
-    ctx.textAlign='left'; ctx.font='600 30px '+F; const ls=wrap(ctx,r.a,COL[1]-24); const ty=y+h/2-(ls.length-1)*22+11; ls.forEach((l,k)=>ctx.fillText(l,cx2+12,ty+k*44)); cx2+=COL[1];
+    ctx.textAlign='left'; ctx.font='600 29px '+F; const ls=wrap(ctx,r.a,COL[1]-24); const ty=y+h/2-(ls.length-1)*22+11; ls.forEach((l,k)=>ctx.fillText(l,cx2+12,ty+k*44)); cx2+=COL[1];
     ctx.textAlign='right'; ctx.font='800 30px '+F; ctx.fillStyle='#16348a'; ctx.fillText(r.b||'',cx2+COL[2]-14,y+h/2+11); cx2+=COL[2];
     ctx.fillStyle='#7a3b0c'; ctx.fillText(r.l||'',cx2+COL[3]-14,y+h/2+11); cx2+=COL[3];
     ctx.textAlign='left'; ctx.fillStyle='#1f4f9c'; const ps=r.p||[]; const py=y+h/2-(ps.length-1)*22+11; ps.forEach((l,k)=>ctx.fillText(l,cx2+14,py+k*44));
