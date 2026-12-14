@@ -97,6 +97,9 @@ button,input{font:inherit;color:inherit}
 .pin.sa .dot{background:#1d6fe0!important}
 /* 점 중심이 좌표(건물)에 정확히 오도록 위로 반 칸 이동 */
 .pin{transform:translateY(-6px)}.pin.on{transform:translateY(-8px)}.pin.ov{transform:translateY(-12px)}
+/* 신규 공실 테두리: 1~3일차 = 노랑(강조), 4~7일차 = 초록 */
+.rm.nw3::before{background:conic-gradient(rgba(255,230,0,0) 0deg,#ffe600 300deg,#ffe600 360deg)!important;width:36px!important;height:36px!important;margin:-18px 0 0 -18px!important;filter:drop-shadow(0 0 2px rgba(0,0,0,.95)) drop-shadow(0 0 5px rgba(255,230,0,.9))!important;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))!important;mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))!important}
+.pin.ov.nw3 .dot::after{background:conic-gradient(rgba(255,230,0,0) 0deg,#ffe600 300deg,#ffe600 360deg)!important;width:44px!important;height:44px!important;margin:-22px 0 0 -22px!important;filter:drop-shadow(0 0 2px rgba(0,0,0,.95)) drop-shadow(0 0 5px rgba(255,230,0,.9))!important;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))!important;mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))!important}
 /* 겹침 팝업: 왼쪽 내 시트 / 오른쪽 다른 부동산 광고 */
 .cmb{display:flex;width:min(580px,90vw);background:#fff;color:#172126;border-radius:9px;box-shadow:0 4px 16px rgba(0,0,0,.4);overflow:hidden;margin-bottom:26px;font-family:var(--font);font-size:13px;line-height:1.45}
 .cmb .info,.cmb .rinfo{flex:1 1 0;min-width:0;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:none;overflow:auto;padding:10px 12px}
@@ -419,6 +422,7 @@ function start(){
   (function(){
     let RMALL=null, RM=null, rmOn=store('om-rooms')!=='0', rmItems=[], rmInfo=null, rmFit=true;
     const tradeTxt=r=>r.tr==='B2'?'월세 '+fmt(r.dp)+'/'+fmt(r.rt):r.tr==='B1'?'전세 '+fmt(r.dp):'매매 '+(r.dl>=10000?(Math.floor(r.dl/10000)+'억'+(r.dl%10000?' '+fmt(r.dl%10000):'')):fmt(r.dl));
+    const isHot=r=>{ if(!r.dt)return false; return (Date.now()-new Date(r.dt+'T00:00:00+09:00').getTime())<3*864e5; };
     const isNew=r=>{ if(!r.dt)return false; return (Date.now()-new Date(r.dt+'T00:00:00+09:00').getTime())<7*864e5; };
     function jit(r){ if(!r.ap)return [r.la,r.lo]; const n=+r.n, a=((n*9301+49297)%233280)/233280, b=((n*7919+12345)%233280)/233280; return [r.la+(a-.5)*.012, r.lo+(b-.5)*.014]; }
     // 내가 이미 갖고 있는 매물(매물장 자료)과 같은 광고는 지도에서 뺌: 내 지번 70m 안(또는 건물명 일치) + 보증금/월세 동일
@@ -439,13 +443,13 @@ function start(){
       const keep=RMALL.r.filter(r=>(RMODE==='all'||(RMODE==='sale'?r.tr==='A1':r.tr!=='A1'))&&!(HIDE&&low1(r))&&!ownMatch(r)); ownCut=RMALL.r.length-keep.length; RM={u:RMALL.u,r:keep}; build(); paintR();
       $('tRooms').title='네이버 부동산 진천·음성 원룸·투룸·다가구 공실 (자료 '+RMALL.u+' 기준, '+keep.length+'건'+(ownCut?', 내 매물과 같은 '+ownCut+'건 제외':'')+')'; }
     function mergeOv(){ if(!rmItems.length)return; const cs=new Map(), ck=(a,b)=>Math.floor(a/.0003)+','+Math.floor(b/.0004);
-      G.forEach(g=>{ if(g.el){ g.mi=null; g.el.classList.remove('ov','nw'); const o=g.el.querySelector('.gc'); if(o)o.remove(); const q=g.el.querySelector('.gn'); if(q)q.remove(); }
+      G.forEach(g=>{ if(g.el){ g.mi=null; g.el.classList.remove('ov','nw','nw3'); const o=g.el.querySelector('.gc'); if(o)o.remove(); const q=g.el.querySelector('.gn'); if(q)q.remove(); }
         if(g.pos&&g.el&&g.ov&&g.ov.getMap()){ const k=ck(g.pos.lat,g.pos.lng); if(!cs.has(k))cs.set(k,[]); cs.get(k).push(g); } });
       const best=new Map();
       if(rmOn)rmItems.forEach(it=>{ let bg=null,bd=25; const ci=Math.floor(it.la/.0003), cj=Math.floor(it.lo/.0004);
         for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){ const l=cs.get((ci+a)+','+(cj+b)); if(!l)continue; l.forEach(g=>{ const d=Math.hypot((g.pos.lng-it.lo)*89000,(g.pos.lat-it.la)*111000); if(d<bd){ bd=d; bg=g; } }); }
         it.mg=null; if(bg){ const o=best.get(bg); if(!o||bd<o.d)best.set(bg,{it,d:bd}); } });
-      const mset=new Set(); best.forEach((v,g)=>{ mset.add(v.it); v.it.mg=g; g.mi=v.it; const dot=g.el.querySelector('.dot'); if(!dot)return; g.el.classList.add('ov'); if(v.it.rows.some(isNew))g.el.classList.add('nw');
+      const mset=new Set(); best.forEach((v,g)=>{ mset.add(v.it); v.it.mg=g; g.mi=v.it; const dot=g.el.querySelector('.dot'); if(!dot)return; g.el.classList.add('ov'); if(v.it.rows.some(isNew))g.el.classList.add('nw'); if(v.it.rows.some(isHot))g.el.classList.add('nw3');
         const c=document.createElement('span'); c.className='gc'; c.onclick=e=>{ e.stopPropagation(); openR(v.it); }; dot.appendChild(c);
         if(v.it.rows.length>1){ const q=document.createElement('span'); q.className='gn'; q.textContent=v.it.rows.length; dot.appendChild(q); } });
       rmItems.forEach(it=>{ const want=rmOn&&!mset.has(it); if(it.sh!==want){ it.sh=want; it.ov.setMap(want?map:null); } }); }
@@ -495,7 +499,7 @@ function start(){
     function paintR(){ rmItems.forEach(it=>{ it.sh=rmOn; it.ov.setMap(rmOn?map:null); }); mergeOv(); if(!rmOn)closeR(); count(); setTimeout(snScan,300); }
     function build(){ const g=new Map(); RM.r.forEach(r=>{ if(!r.la||!r.lo)return; const p=jit(r), k=p[0].toFixed(5)+','+p[1].toFixed(5); if(!g.has(k))g.set(k,{la:p[0],lo:p[1],rows:[]}); g.get(k).rows.push(r); });
       rmItems=[...g.values()].map(it=>{ it.ll=new K.LatLng(it.la,it.lo); const el=document.createElement('div'); const mf=it.rows.some(r=>r.t==='C03')&&!it.rows.some(r=>r.t==='C01');
-        el.className='rm'+(mf?' mf':'')+(it.rows.every(r=>r.ap)?' ap':'')+(it.rows.some(isNew)?' nw':'');
+        el.className='rm'+(mf?' mf':'')+(it.rows.every(r=>r.ap)?' ap':'')+(it.rows.some(isNew)?' nw':'')+(it.rows.some(isHot)?' nw3':'');
         el.innerHTML='<span class="rd"></span>'+(it.rows.some(r=>r.t==='C03'&&r.g===1)&&!it.rows.some(r=>r.g===2||r.t==='C01')?'<span class="rs">★</span>':'')+(it.rows.length>1?'<span class="rn">'+it.rows.length+'</span>':''); el.onclick=()=>openR(it);
         it.ov=new K.CustomOverlay({position:it.ll,content:el,yAnchor:.5,xAnchor:.5,zIndex:6}); return it; }); }
     function fitR(){ if(!rmItems.length)return; const bd=new K.LatLngBounds(); rmItems.forEach(it=>bd.extend(it.ll)); map.setBounds(bd,60,60,60,60); }
