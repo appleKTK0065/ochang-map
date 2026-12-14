@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>short</title><body>
+<script>
+const BASE='https://applektk0065.github.io/ochang-map/maemul/';
+async function mk(host,u){const r=await fetch('https://'+host+'/create.php?format=json&url='+encodeURIComponent(u));const j=await r.json();if(!j.shorturl)throw new Error('x');return j.shorturl;}
+addEventListener('message',async e=>{const d=e.data;if(!d||d.t!=='short'||typeof d.url!=='string'||!d.url.startsWith(BASE)){return;}
+ let out=null;for(const h of ['is.gd','v.gd']){try{out=await mk(h,d.url);break;}catch(_){}}
+ e.source.postMessage({t:'shorted',id:d.id,url:out},'*');});
+parent.postMessage({t:'ready'},'*');
+</script></body>
