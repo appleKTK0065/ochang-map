@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="매물표가 열립니다">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="매물보기">
+<meta property="og:title" content="👆 터치해서 매물보기">
+<meta property="og:description" content="매물표가 열립니다">
+<meta property="og:image" content="https://apple-maemul2.pages.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:url" content="https://apple-maemul2.pages.dev/">
+<meta name="robots" content="noindex">
+<link rel="icon" href="og.png">
+<style>html,body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style>
+<title>공장·창고·토지 매물</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+/* Layout: 문의처(이름·전화) 머리말 → PC 매물표처럼 칸마다 선이 있는 5칸 표, 핸드폰 폭에 맞춰 가로 스크롤 없음 */
+:root{
+  --bg:#eef2f3; --panel:#ffffff; --fg:#172126; --muted:#5f6f77; --line:#c9d4d8; --soft:#e3e9eb;
+  --head:#dcebf0; --major:#6f8790; --colline:#9fb2b9;
+  --accent:#1d6b86; --accent-fg:#ffffff;
+  --c-bldg:#16348a; --bldg-bg:#eaf0fb; --c-land:#7a3b0c; --land-bg:#f8efe6;
+  --rent:#1f4f9c; --sale:#a3235c; --hoist:#ffd43b; --hoist-fg:#1a1400;
+  --note-bg:#fff6c2; --note-fg:#4a3b00;
+  --font:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
+}
+/* 받는 분 핸드폰이 '어두운 화면'이어도 항상 밝은 바탕으로 보이게 (어르신들이 읽기 쉽게) */
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.4}
+.page{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:12px;
+  padding-block:14px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+/* 머리말 = 문의처 */
+.head{display:flex;flex-direction:column;gap:8px}
+.cnt{font-size:21px;color:var(--fg);font-weight:800;margin-top:10px}
+.cnt:empty{display:none}
+.contacts{display:flex;flex-direction:column;gap:6px}
+.ct{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 8px 9px 14px}
+.ct .who{margin-right:auto;min-width:0}
+.ct .nm{display:block;font-size:13.5px;font-weight:700;color:var(--muted)}
+.ct .tel{display:block;font-size:20px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums;user-select:all;white-space:nowrap;line-height:1.2}
+.ct .tel a{color:inherit;text-decoration:none}
+/* 바로 전화: 크고 눈에 띄는 초록 버튼 */
+.call{flex:none;display:inline-flex;align-items:center;gap:6px;background:#1f9d55;color:#fff;border:0;border-radius:10px;padding:10px 14px;
+  font:inherit;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 2px 6px rgba(31,157,85,.3)}
+.call svg{width:18px;height:18px}
+.call:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sample{background:var(--note-bg);color:var(--note-fg);border-radius:8px;padding:7px 12px;font-size:13.5px;font-weight:600}
+
+/* 표: 칸마다 세로선, 화면 폭에 맞춘 고정 5칸 */
+.tbox{background:var(--panel);border:1px solid var(--major);border-radius:8px;overflow:hidden}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+col.c-loc{width:18%}col.c-ar{width:27%}col.c-pr{width:30%}col.c-sp{width:14%}col.c-dc{width:11%}
+th.th-sp{font-size:12.5px;letter-spacing:-.04em}th.th-sp small{font-size:11px}
+th.th-dc{font-size:12px;padding-inline:0;letter-spacing:-.04em}
+th{background:var(--head);color:var(--fg);font-size:14px;font-weight:800;padding:7px 2px;text-align:center;line-height:1.2;
+  border-bottom:2px solid var(--major)}
+th small{display:block;font-size:12px;font-weight:700}
+th+th,td+td{border-left:1px solid var(--colline)}
+td{padding:0;vertical-align:middle;border-bottom:1px solid var(--major);font-variant-numeric:tabular-nums}
+tbody tr:last-child td{border-bottom:0}
+/* 위치: 읍면동(크게) + 리·지번 */
+td.loc{padding:8px 5px}
+.loc b{display:block;font-size:15.5px;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.loc span{display:block;margin-top:2px;font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+/* 면적: 건물(남색 바탕) / 토지(갈색 바탕) 두 칸으로 나눔 */
+.ar .kv{padding:7px 4px}
+.ar .kv.b{background:var(--bldg-bg)}
+.ar .kv.l{background:var(--land-bg);border-top:1px solid var(--line)}
+/* 가격: 보증금 · 월세 · 매매 줄마다 점선 */
+.pr .kv{padding:6px 4px}
+.pr .kv+.kv{border-top:1px dashed var(--line)}
+.kv{display:flex;justify-content:space-between;align-items:baseline;gap:3px;white-space:nowrap}
+.kv i{font-style:normal;font-size:11px;color:var(--muted);font-weight:700;flex:none;letter-spacing:-.03em}
+.kv span{font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis}
+.kv.b span{color:var(--c-bldg)}.kv.l span{color:var(--c-land)}
+.kv .rent{color:var(--rent)}.kv .sale{color:var(--sale)}
+.none{display:block;text-align:center;color:var(--muted);font-size:13px;padding:8px 2px}
+/* 전기(위) / 호이스트(아래) */
+.sp>div{padding:7px 3px;text-align:center}
+.sp>div+div{border-top:1px dashed var(--line)}
+.sp .kw{font-size:14px;font-weight:800;line-height:1.2}
+.sp .kw span{white-space:nowrap}
+.sp .kw small{font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap}
+.sp .ho{display:inline-block;background:var(--hoist);color:var(--hoist-fg);border-radius:4px;padding:1px 4px;font-size:11.5px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}
+.sp .no{color:var(--muted);font-size:12.5px;font-weight:600}
+/* 매물장 아이콘 */
+td.dc{text-align:center;padding:6px 1px}
+/* 매물장 아이콘: 멀리서도 눈에 띄는 주황색 */
+.doc{display:inline-grid;place-items:center;width:34px;height:42px;border-radius:8px;background:#f76707;color:#ffffff;text-decoration:none;
+  box-shadow:0 2px 6px rgba(247,103,7,.45);border:2px solid #d9480f}
+.doc svg{width:21px;height:21px;stroke-width:2.4}
+.doc:active{background:#d9480f}
+.doc:focus-visible,.ct button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.dc .none{padding:0;font-size:12px}
+.pic{margin:16px 0 0}.pic h3{margin:0 0 6px;font-size:20px;font-weight:800}.pic img{display:block;width:100%;border:1px solid var(--major);border-radius:8px;background:#fff}.pic a.big{display:block;text-align:center;background:#f76707;color:#fff;font-size:20px;font-weight:800;border-radius:10px;padding:16px;text-decoration:none}
+.err{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;color:var(--muted)}
+.warn{margin:0;font-size:13px;color:var(--muted)}
+@media (min-width:560px){
+  .kv span{font-size:16px}.kv i{font-size:12.5px}
+  .ar .kv,.pr .kv{padding-inline:10px}
+  .loc b{font-size:17px}.loc span{font-size:13.5px}
+}
+</style>
+
+</head><body><main class="page">
+  <header class="head">
+    <div class="contacts" id="contacts"></div>
+    <div class="cnt" id="cnt"></div>
+  </header>
+  <div class="sample" id="sample" hidden>예시 화면입니다. 받은 링크로 열면 보내 드린 매물이 나옵니다.</div>
+  <div id="out"></div>
+</main>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtInt=n=>!n?'':Math.round(n).toLocaleString('ko-KR');
+function fmtMan(v){ if(!v)return ''; if(v>=10000){ const e=v/10000; return (Math.round(e*10)/10).toLocaleString('ko-KR')+'억'; } return fmtInt(v)+'만'; }
+const ICON_DOC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>';
+const CONTACTS={j:['지인부동산','010-5486-4973'],a:['애플부동산','010-8511-0065']};
+
+// ---- 링크 풀기 ----
+function unesc(s){ let o=''; for(let i=0;i<s.length;i++){ const ch=s[i]; if(ch==='-'){ const n=s[++i]; o+=n==='0'?'-':n==='1'?'_':''; } else o+=ch; } return o; }
+function b64bytes(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); while(s.length%4)s+='='; const bin=atob(s); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i); return u; }
+function b64url(u){ let s=''; u.forEach(b=>s+=String.fromCharCode(b)); return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+async function inflate(bytes){ if(typeof DecompressionStream!=='function')throw new Error('old');
+  return await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text(); }
+const enc=new TextEncoder();
+const sha=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)));
+// 잠가 둔 매물 자료(snap.json): 매물마다 따로 잠겨 있고, 링크에 든 11글자 열쇠로만 열림
+let snapP=null; const snap=()=>snapP||(snapP=fetch('snap.json').then(r=>r.ok?r.json():{}).catch(()=>({})));
+async function unlock(tok){
+  const S=await snap(), id=b64url((await sha('i'+tok)).slice(0,6)), e=S[id]; if(!e)return null;
+  const all=b64bytes(e), key=await crypto.subtle.importKey('raw',(await sha(tok)).slice(0,16),'AES-GCM',false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:all.slice(0,12)},key,all.slice(12));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+// 짧은 링크: #k + 문의처(1 애플·2 지인·3 둘 다) + 매물마다 열쇠 11글자 (잠긴 자료에 없는 새 매물은 '-p', 그 내용은 '-x' 뒤에)
+async function decodeK(h){
+  const c=+h[1]||0, items=[]; let i=2, tail='';
+  while(i<h.length){ if(h.startsWith('-p',i)){ items.push(null); i+=2; } else if(h.startsWith('-x',i)){ tail=h.slice(i+2); break; } else { items.push(h.slice(i,i+11)); i+=11; } }
+  const inline=tail?JSON.parse(await inflate(b64bytes(unesc(tail)))):[];
+  let k=0, missing=0; const rows=[];
+  for(const t of items){ if(t===null){ if(inline[k])rows.push(inline[k]); k++; continue; }
+    try{ const r=await unlock(t); if(r)rows.push(r); else missing++; }catch(e){ missing++; } }
+  return {v:3,c,rows,missing};
+}
+// 예전 긴 링크(#tz… / #tj…)도 계속 열림
+async function decodeT(h){ const bytes=b64bytes(unesc(h.slice(2)));
+  return JSON.parse(h[1]==='z'?await inflate(bytes):new TextDecoder().decode(bytes)); }
+
+// 한 줄 → {emd, jibun, bldg, land, dep, rent, price, kw, hoist, doc}
+function norm(D){
+  if(D.v===3)return D.rows.map(r=>({emd:r[0],jibun:r[1],bldg:r[2],land:r[3],dep:r[4],rent:r[5],price:r[6],kw:r[7],hoist:r[8],doc:r[9]}));
+  const rows=Array.isArray(D.r)?D.r.filter(Array.isArray):[];
+  return rows.map(r=>{ if(D.v===2)return {emd:r[0],jibun:'',bldg:r[2],land:r[3],dep:r[4],rent:r[5],price:r[6],kw:r[7],hoist:r[8],doc:r[9]};
+    const w=String(r[0]||'').split(/\s+/); return {emd:w.length>2?w[1]:w[0],jibun:w.slice(2).join(' '),bldg:r[2],land:r[3],dep:r[4],rent:r[5],price:r[6],kw:r[7],hoist:r[8],doc:r[9]}; });
+}
+function contactsOf(D){
+  if(D.v===3)return [D.c&2?CONTACTS.j:null,D.c&1?CONTACTS.a:null].filter(Boolean);
+  if(typeof D.c==='string')return [...D.c].map(k=>CONTACTS[k]).filter(Boolean);
+  return (Array.isArray(D.c)?D.c:[]).filter(x=>Array.isArray(x)&&/^[\d-]{9,14}$/.test(String(x[1]||'')));
+}
+const SAMPLE={v:3,c:1,rows:[['덕산읍','화상리 000-0',600,3035,15000,1500,0,'950kW','5톤 1기',''],['금왕읍','유포리 000-0',320,1200,0,0,170000,'300kW','','']]};
+
+const kv=(label,val,cls)=>val?`<div class="kv ${cls||''}"><i>${label}</i><span${cls==='rent'||cls==='sale'?` class="${cls}"`:''}>${esc(val)}</span></div>`:'';
+function rowHtml(x,i){
+  const id=/^[\w-]{20,80}$/.test(String(x.doc||''))?x.doc:'';
+  const doc=id?`<a class="doc" href="https://drive.google.com/thumbnail?id=${id}&amp;sz=w1600" target="_blank" rel="noopener" title="매물장 보기" aria-label="${esc(x.emd)} 매물장 보기">${ICON_DOC}</a>`:'<span class="none">없음</span>';
+  const area=(x.bldg?`<div class="kv b"><i>건물</i><span>${fmtInt(x.bldg)}평</span></div>`:'')+(x.land?`<div class="kv l"><i>토지</i><span>${fmtInt(x.land)}평</span></div>`:'');
+  const price=kv('보증금',fmtMan(x.dep),'rent')+kv('월세',x.rent?fmtInt(x.rent)+'만':'','rent')+kv('매매',fmtMan(x.price),'sale');
+  const km=/^([\d,.]+)\s*kw$/i.exec(String(x.kw||'').trim());
+  const kwHtml=!x.kw?'<span class="no">-</span>':km?`<span>${esc(km[1])}</span><small>kW</small>`:esc(x.kw);
+  return `<tr><td class="loc"><b>${esc(x.emd||'')}</b>${x.jibun?`<span>${esc(x.jibun)}</span>`:''}</td>
+    <td class="ar">${area||'<span class="none">-</span>'}</td>
+    <td class="pr">${price||'<span class="none">-</span>'}</td>
+    <td class="sp"><div class="kw">${kwHtml}</div><div>${x.hoist?`<span class="ho">${esc(x.hoist)}</span>`:'<span class="no">없음</span>'}</div></td>
+    <td class="dc">${doc}</td></tr>`;
+}
+const CIRC=['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
+const docId=x=>/^[\w-]{20,80}$/.test(String(x.doc||''))?x.doc:'';
+function picsHtml(rows){ return rows.map((x,i)=>{ const id=docId(x); if(!id)return ''; const no=CIRC[i]||(i+1);
+  return '<section class="pic"><h3>'+no+' '+esc(x.emd||'')+' '+esc(x.jibun||'')+' 매물장</h3><img data-id="'+id+'" alt="매물장" loading="lazy" src="https://drive.google.com/thumbnail?id='+id+'&sz=w1600"><a class="big" hidden href="https://drive.google.com/file/d/'+id+'/view" target="_blank" rel="noopener">📄 매물장 열기</a></section>'; }).join(''); }
+function wirePics(){ document.querySelectorAll('.pic img').forEach(im=>{ let t=0; im.addEventListener('error',()=>{ const id=im.dataset.id; if(!t){ t=1; im.src='https://lh3.googleusercontent.com/d/'+id+'=w1600'; } else { im.hidden=true; im.nextElementSibling.hidden=false; } }); }); }
+function render(D,isSample){
+  const rows=norm(D), cs=contactsOf(D);
+  $('sample').hidden=!isSample;
+  // 바로 전화: 누르면 전화 앱이 열림 (전화번호는 큰 글씨로도 보여 줌)
+  const ICON_TEL='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>';
+  $('contacts').innerHTML=cs.map(([n,t])=>{ const d=String(t).replace(/\D/g,'');
+    // Claude 페이지 안에서는 전화 걸기(tel:)가 막혀 있어서 → 번호 복사 버튼 (복사 후 전화 앱에 붙여넣기)
+    return `<div class="ct"><div class="who"><span class="nm">${esc(n)}</span><span class="tel">${esc(t)}</span></div><button type="button" class="call" data-copy="${esc(t)}">${ICON_TEL}<span>번호 복사</span></button></div>`; }).join('');
+  $('cnt').textContent=`매물 ${rows.length}건`;
+  document.title=cs.length?`${cs[0][0]} · 매물 ${rows.length}건`:`매물 ${rows.length}건`;
+  $('out').innerHTML=(D.missing?`<p class="warn">매물 ${D.missing}건은 정보가 바뀌어 표시하지 않았습니다. 중개사무소에 새 링크를 요청해 주세요.</p>`:'')+
+    `<div class="tbox"><table aria-label="매물 목록">
+    <colgroup><col class="c-loc"><col class="c-ar"><col class="c-pr"><col class="c-sp"><col class="c-dc"></colgroup>
+    <thead><tr><th>위치</th><th>면적</th><th>가격</th><th class="th-sp">전기<small>호이스트</small></th><th class="th-dc">매물장</th></tr></thead>
+    <tbody>${rows.map(rowHtml).join('')}</tbody></table></div>`+picsHtml(rows);
+  wirePics();
+}
+async function boot(){
+  const h=decodeURIComponent(location.hash.replace(/^#/,''));
+  if(!h){ render(SAMPLE,true); return; }
+  try{
+    let D=null;
+    if(/^k[0-3][A-Za-z0-9-]*$/.test(h))D=await decodeK(h);
+    else if(/^t[zj][A-Za-z0-9-]+$/.test(h))D=await decodeT(h);
+    if(!D)throw new Error('bad'); render(D,false);
+  }catch(e){ $('sample').hidden=true; $('contacts').innerHTML=''; $('cnt').textContent='';
+    $('out').innerHTML=`<p class="err">${e&&e.message==='old'?'이 브라우저가 너무 오래되어 표를 열 수 없습니다. 크롬이나 사파리 최신 버전으로 열어 주세요.':'링크가 잘렸거나 잘못되었습니다. 받은 링크 전체를 다시 눌러 주세요.'}</p>`; }
+}
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-copy]'); if(!b)return; const t=b.dataset.copy;
+  const lbl=b.querySelector('span')||b, tel=b.parentElement.querySelector('.tel');
+  Promise.resolve().then(()=>navigator.clipboard.writeText(t)).then(()=>{ lbl.textContent='복사됨 ✓'; setTimeout(()=>lbl.textContent='번호 복사',1500); })
+    .catch(()=>{ if(!tel)return; const r=document.createRange(); r.selectNodeContents(tel); const s=getSelection(); s.removeAllRanges(); s.addRange(r); lbl.textContent='번호를 길게 눌러 복사'; }); });
+addEventListener('hashchange',boot);
+boot();
+})();
+</script>
+
+</body></html>
