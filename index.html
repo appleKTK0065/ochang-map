@@ -295,14 +295,27 @@ function start(){
   const geocoder=new K.services.Geocoder(); const places=new K.services.Places();
   let cache={}; try{ cache=JSON.parse(store('om-geo')||'{}'); }catch(e){}
   const saveCache=()=>store('om-geo',JSON.stringify(cache));
-  function locate(g){ return new Promise(res=>{
-    if(cache[g.addr])return res(cache[g.addr]);
-    geocoder.addressSearch(g.addr,(r,st)=>{
-      if(st===K.services.Status.OK&&r.length){ const p={lat:+r[0].y,lng:+r[0].x}; cache[g.addr]=p; saveCache(); return res(p); }
-      const v=g.rows[0].v; if(!v)return res(null);
-      places.keywordSearch(`오창 ${v}`,(r2,st2)=>{ if(st2===K.services.Status.OK&&r2.length){ const p={lat:+r2[0].y,lng:+r2[0].x,approx:true}; cache[g.addr]=p; saveCache(); res(p); } else res(null); },
-        {location:new K.LatLng(OCHANG.lat,OCHANG.lng),radius:8000});
-    }); }); }
+  const aS=a=>new Promise(r=>geocoder.addressSearch(a,(x,s)=>r(s===K.services.Status.OK&&x.length?x:null)));
+  const kS=q=>new Promise(r=>places.keywordSearch(q,(x,s)=>r(s===K.services.Status.OK&&x.length?x:null)));
+  const nzs=s=>String(s||'').replace(/\s+/g,'').toLowerCase();
+  // 지번주소로 못 찾으면: 지번 변형 → 건물명 검색으로 도로명주소 확보 → 도로명주소로 다시 좌표 찾기
+  async function locate(g){ if(cache[g.addr])return cache[g.addr];
+    const save=p=>{ cache[g.addr]=p; saveCache(); return p; };
+    let r=await aS(g.addr); if(r)return save({lat:+r[0].y,lng:+r[0].x});
+    const a2=g.addr.replace(/^충청북도\s*/,'').replace(/번지$/,'').trim();
+    for(const a3 of [...new Set([a2,a2.replace('용목리','용몽리')])]){ if(a3===g.addr)continue; r=await aS(a3); if(r)return save({lat:+r[0].y,lng:+r[0].x}); }
+    const m=g.addr.match(/(진천군|음성군)\s*([가-힣]+[읍면])?/); const gun=m?m[1]:''; const area=m?(m[1]+' '+(m[2]||'')).trim():'';
+    const lot=(g.addr.match(/(\d+(?:-\d+)?)\s*$/)||[])[1]||'';
+    const v=(g.rows[0].v||'').replace(/[(（].*$/,'').replace(/[,，].*$/,'').trim();
+    const tries=[]; if(v&&area)tries.push([area+' '+v,'name']); if(v)tries.push(['오창 '+v,'name']); tries.push([g.addr,'addr']);
+    for(const [q,kind] of tries){ const rs=await kS(q); if(!rs)continue;
+      const h=rs.find(x=>{ const ad=(x.address_name||'')+' '+(x.road_address_name||''); if(gun&&!ad.includes(gun))return false;
+        if(kind==='name'){ const pn=nzs(x.place_name), vn=nzs(v); return vn.length>=2&&(pn.includes(vn)||vn.includes(pn)); }
+        return lot&&(x.address_name||'').endsWith(lot); });
+      if(!h)continue;
+      if(h.road_address_name){ const rr=await aS(h.road_address_name); if(rr)return save({lat:+rr[0].y,lng:+rr[0].x,approx:true,via:'road'}); }
+      return save({lat:+h.y,lng:+h.x,approx:true}); }
+    return null; }
 
   // ---- 필터: 매물(호수) 단위로 거르고, 남은 호수가 있는 지번만 빨간 점으로 표시 ----
   const F={q:'',sec:new Set(),type:new Set(),lay:new Set(),depMin:'',depMax:'',rentMin:'',rentMax:'',now:false};
