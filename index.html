@@ -199,6 +199,9 @@ button,input{font:inherit;color:inherit}
 .rinfo li b{color:#3d5200}.rinfo li small{display:block;color:#5a6a72;font-size:12px}
 .rinfo li a.go{display:block;margin:6px 0 2px;padding:8px 10px;background:#03c75a;color:#fff;border-radius:7px;text-align:center;font-weight:800;font-size:13.5px;text-decoration:none}.rinfo li a.go:hover{filter:brightness(1.1)}
 .rinfo .nw{background:#ff3b30;color:#fff;border-radius:4px;padding:0 4px;font-size:10.5px;font-weight:800;margin-left:4px}
+.rm .rf,.pin.ov .gf{position:absolute;top:-13px;left:10px;min-width:24px;height:15px;padding:0 4px;border-radius:999px;background:#fff;color:#111;border:1px solid #1f2a00;font-size:10.5px;font-weight:900;line-height:13px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.45);white-space:nowrap;z-index:4;pointer-events:none;font-variant-numeric:tabular-nums}
+.rm .rf.me,.pin.ov .gf.me{background:#ffe600;border-color:#000}
+.pin.ov .gf{top:-12px;left:8px}
 </style>
 </head>
 <body>
@@ -459,18 +462,20 @@ function start(){
         if(!ok)continue;
         if(g.rows.some(x=>r.tr==='B2'?(+x.d===r.dp&&+x.r===r.rt):(r.tr==='B1'&&+x.d===r.dp&&!+x.r)))return true; }
       return false; }
+    const APL=r=>/^애플부동산/.test(r.bk||''); const OFC=['애플부동산','대원부동산','지인부동산','다원부동산']; let ALLG=new Map(); const gkey=r=>(+r.la).toFixed(5)+','+(+r.lo).toFixed(5);
     function reRM(){ if(!RMALL)return; rmItems.forEach(it=>it.ov.setMap(null)); closeR();
-      const keep=RMALL.r.filter(r=>((r.tr==='B2'&&RSET.has('rent'))||(r.tr==='A1'&&RSET.has('sale'))||(r.tr==='B1'&&RSET.has('jeon')))&&!(HIDE&&low1(r))&&!ownMatch(r)); ownCut=RMALL.r.length-keep.length; RM={u:RMALL.u,r:keep}; build(); paintR();
+      ALLG=new Map(); RMALL.r.forEach(r=>{ if(!r.la||!r.lo)return; const k=gkey(r); if(!ALLG.has(k))ALLG.set(k,new Set()); ALLG.get(k).add(nz(r.bk)); });
+      const keep=RMALL.r.filter(r=>((r.tr==='B2'&&RSET.has('rent'))||(r.tr==='A1'&&RSET.has('sale'))||(r.tr==='B1'&&RSET.has('jeon')))&&!(HIDE&&low1(r))&&!APL(r)&&!ownMatch(r)); ownCut=RMALL.r.filter(r=>!APL(r)).length-keep.length; RM={u:RMALL.u,r:keep}; build(); paintR();
       $('tRooms').title='네이버 부동산 진천·음성 원룸·투룸·다가구 공실 (자료 '+RMALL.u+' 기준, '+keep.length+'건'+(ownCut?', 내 매물과 같은 '+ownCut+'건 제외':'')+')'; }
     function mergeOv(){ if(!rmItems.length)return; const cs=new Map(), ck=(a,b)=>Math.floor(a/.0003)+','+Math.floor(b/.0004);
-      G.forEach(g=>{ if(g.el){ g.mi=null; g.el.classList.remove('ov','nw','nw3'); const o=g.el.querySelector('.gc'); if(o)o.remove(); const q=g.el.querySelector('.gn'); if(q)q.remove(); }
+      G.forEach(g=>{ if(g.el){ g.mi=null; g.el.classList.remove('ov','nw','nw3'); const o=g.el.querySelector('.gc'); if(o)o.remove(); const q=g.el.querySelector('.gn'); if(q)q.remove(); const q2=g.el.querySelector('.gf'); if(q2)q2.remove(); }
         if(g.pos&&g.el&&g.ov&&g.ov.getMap()){ const k=ck(g.pos.lat,g.pos.lng); if(!cs.has(k))cs.set(k,[]); cs.get(k).push(g); } });
       const best=new Map();
       if(rmOn)rmItems.forEach(it=>{ let bg=null,bd=25; const ci=Math.floor(it.la/.0003), cj=Math.floor(it.lo/.0004);
         for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){ const l=cs.get((ci+a)+','+(cj+b)); if(!l)continue; l.forEach(g=>{ const d=Math.hypot((g.pos.lng-it.lo)*89000,(g.pos.lat-it.la)*111000); if(d<bd){ bd=d; bg=g; } }); }
         it.mg=null; if(bg){ const o=best.get(bg); if(!o||bd<o.d)best.set(bg,{it,d:bd}); } });
       const mset=new Set(); best.forEach((v,g)=>{ mset.add(v.it); v.it.mg=g; g.mi=v.it; const dot=g.el.querySelector('.dot'); if(!dot)return; g.el.classList.add('ov'); if(v.it.rows.some(isNew))g.el.classList.add('nw'); if(v.it.rows.some(isHot))g.el.classList.add('nw3');
-        const c=document.createElement('span'); c.className='gc'; c.onclick=e=>{ e.stopPropagation(); openR(v.it); }; dot.appendChild(c);
+        const c=document.createElement('span'); c.className='gc'; c.onclick=e=>{ e.stopPropagation(); openR(v.it); }; dot.appendChild(c); if(v.it.st){ const f=document.createElement('span'); f.className='gf'+(v.it.st.a?' me':''); f.textContent=v.it.st.a+'/'+v.it.st.t; f.title='우리 부동산 '+v.it.st.a+'곳 / 전체 광고 부동산 '+v.it.st.t+'곳'; dot.appendChild(f); }
         if(v.it.rows.length>1){ const q=document.createElement('span'); q.className='gn'; q.textContent=v.it.rows.length; dot.appendChild(q); } });
       rmItems.forEach(it=>{ const want=rmOn&&!mset.has(it); if(it.sh!==want){ it.sh=want; it.ov.setMap(want?map:null); } }); }
     // 공실 점을 해당 지번(건물) 중심으로 보정: 좌표→지번→지번 중심좌표 (결과는 이 기기에 저장)
@@ -492,6 +497,7 @@ function start(){
     K.event.addListener(map,'idle',snScan);
     window.__rmMerge=mergeOv;
     window.__rmRe=reRM;
+    const frac=it=>{ const s=ALLG.get(gkey(it.rows[0]))||new Set(it.rows.map(r=>nz(r.bk))); const t=s.size; let a=0; s.forEach(b=>{ if(OFC.some(o=>b.startsWith(o)))a++; }); return {a,t}; };
     function closeR(){ if(rmInfo){ rmInfo.setMap(null); rmInfo=null; } }
     function adLis(it){ return it.rows.map(r=>'<li><b>'+esc(tradeTxt(r))+'</b>'+(isNew(r)?'<span class="nw">NEW</span>':'')+(r.g===2?'<span class="gt g2">다가구</span>':r.g===1?'<span class="gt g1">다가구 의심</span>':r.t==='C03'?'<span class="gt" style="background:#eee;color:#555">단독</span>':r.t==='C02'?'<span class="gt g2">다세대</span>':'')+'<small>'+esc((r.t==='C03'?'다가구/단독':r.t==='C02'?'다세대/연립':'원·투룸'))+(r.nm?' · '+esc(r.nm):'')+(r.fl?' · '+esc(r.fl)+'층':'')+(r.ex?' · 전용 '+r.ex+'㎡':r.ld?' · 대지 '+r.ld+'㎡':'')+(r.mf?' · 관리비 '+r.mf+'만':'')+'</small>'+(r.ds?'<small>'+esc(r.ds)+'</small>':'')+'<small>'+esc(r.bk)+(r.dt?' · 등록 '+esc(r.dt):'')+(r.ap?' · 대략 위치':'')+'</small><div class="gor"><a class="go2" href="https://fin.land.naver.com/articles/'+esc(r.n)+'" target="_blank" rel="noopener">네이버부동산 광고 보기 ↗</a></div></li>').join(''); }
     // 빨강+초록이 겹친 곳: 왼쪽 = 내 시트 정보, 오른쪽 = 다른 부동산 광고현황 (+ 오른쪽 아래 네이버 광고 링크)
@@ -499,7 +505,7 @@ function start(){
       document.querySelectorAll('.grp').forEach(b=>b.classList.toggle('on',b.dataset.a===g.addr));
       const el=document.createElement('div'); el.className='cmb';
       el.innerHTML='<div class="info cl"><h3><span>'+esc(villasOf(g)||g.rows[0].j||'')+'</span></h3><div class="a">'+esc(shortAddr(g.addr))+(g.pos.approx?' (근사 위치)':'')+'</div><div class="cap">내 시트 정보</div><ul>'+roomsHtml(g)+'</ul><a href="https://map.naver.com/p/search/'+encodeURIComponent(g.addr)+'" target="_blank" rel="noopener">N 네이버지도에서 보기</a></div>'
-        +'<div class="rinfo cr"><h3><span>'+esc(it.rows[0].gu+' '+it.rows[0].sc)+'</span><button type="button" aria-label="닫기">✕</button></h3><div class="a">다른 부동산 광고현황 · '+it.rows.length+'건</div><ul>'+adLis(it)+'</ul></div>';
+        +'<div class="rinfo cr"><h3><span>'+esc(it.rows[0].gu+' '+it.rows[0].sc)+'</span><button type="button" aria-label="닫기">✕</button></h3><div class="a">다른 부동산 광고현황 · '+it.rows.length+'건'+(it.st?' · 광고 부동산 '+it.st.a+'/'+it.st.t+'곳':'')+'</div><ul>'+adLis(it)+'</ul></div>';
       el.querySelector('button').onclick=closeInfo;
       const ll=new K.LatLng(g.pos.lat,g.pos.lng); let py=200, H=$('map').clientHeight; try{ py=map.getProjection().containerPointFromCoords(ll).y; }catch(e){}
       const below=py<H*0.5; const avail=Math.max(140,(below?H-py:py)-50); el.style.maxHeight=Math.min(Math.round(H*0.6),avail)+'px';
@@ -520,14 +526,14 @@ function start(){
     function build(){ const g=new Map(); RM.r.forEach(r=>{ if(!r.la||!r.lo)return; const p=jit(r), k=p[0].toFixed(5)+','+p[1].toFixed(5); if(!g.has(k))g.set(k,{la:p[0],lo:p[1],rows:[]}); g.get(k).rows.push(r); });
       rmItems=[...g.values()].map(it=>{ it.ll=new K.LatLng(it.la,it.lo); const el=document.createElement('div'); const mf=it.rows.some(r=>r.t==='C03')&&!it.rows.some(r=>r.t==='C01');
         el.className='rm'+(mf?' mf':'')+(it.rows.every(r=>r.ap)?' ap':'')+(it.rows.some(isNew)?' nw':'')+(it.rows.some(isHot)?' nw3':'');
-        el.innerHTML='<span class="rd"></span>'+(it.rows.some(r=>r.t==='C03'&&r.g===1)&&!it.rows.some(r=>r.g===2||r.t==='C01')?'<span class="rs">★</span>':'')+(it.rows.length>1?'<span class="rn">'+it.rows.length+'</span>':''); el.onclick=()=>openR(it);
+        el.innerHTML='<span class="rd"></span>'+(it.rows.some(r=>r.t==='C03'&&r.g===1)&&!it.rows.some(r=>r.g===2||r.t==='C01')?'<span class="rs">★</span>':'')+(it.rows.length>1?'<span class="rn">'+it.rows.length+'</span>':'')+(function(){ const f=frac(it); it.st=f; return '<span class="rf'+(f.a?' me':'')+'" title="우리 부동산 '+f.a+'곳 / 전체 광고 부동산 '+f.t+'곳">'+f.a+'/'+f.t+'</span>'; })(); el.onclick=()=>openR(it);
         it.ov=new K.CustomOverlay({position:it.ll,content:el,yAnchor:.5,xAnchor:.5,zIndex:6}); return it; }); }
     function fitR(){ if(!rmItems.length)return; const bd=new K.LatLngBounds(); rmItems.forEach(it=>bd.extend(it.ll)); map.setBounds(bd,60,60,60,60); }
     function setR(on){ rmOn=on; store('om-rooms',on?'1':'0'); $('tRooms').setAttribute('aria-pressed',on); if(on&&RM&&!rmFit&&!K.__rmNoFit){ rmFit=true; fitR(); } paintR(); if(on&&RM)toast('외부매물 '+RM.r.length.toLocaleString('ko-KR')+'건 · 네이버 부동산 '+RM.u+' 기준'); }
     $('tRooms').onclick=()=>{ if(!RM){ toast('공실 자료를 불러오는 중입니다'); rmOn=!rmOn; $('tRooms').setAttribute('aria-pressed',rmOn); return; } setR(!rmOn); };
     K.event.addListener(map,'idle',count); K.event.addListener(map,'zoom_changed',count);
     $('tRooms').setAttribute('aria-pressed',rmOn);
-    fetch('rooms.json?'+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{ d.r=d.r.filter(r=>!/^애플부동산/.test(r.bk||'')&&!r.ap); RMALL=d; reRM(); }).catch(()=>{ $('rmN').textContent='!'; });
+    fetch('rooms.json?'+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{ d.r=d.r.filter(r=>!r.ap); RMALL=d; reRM(); }).catch(()=>{ $('rmN').textContent='!'; });
   })();
 
   let meOv=null, watchId=null; // 내 위치: 깜빡이는 파란 점
