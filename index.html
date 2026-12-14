@@ -95,6 +95,8 @@ button,input{font:inherit;color:inherit}
 /* 사진 올림 = 노란 점, 써브 광고 올림 = 파란 점 (둘 다면 파랑) */
 .pin.ph .dot{background:#f5c400!important}
 .pin.sa .dot{background:#1d6fe0!important}
+/* 점 중심이 좌표(건물)에 정확히 오도록 위로 반 칸 이동 */
+.pin{transform:translateY(-6px)}.pin.on{transform:translateY(-8px)}.pin.ov{transform:translateY(-12px)}
 /* 겹침 마커 1-B: 내 매물(빨강) 굵은 링 + 공실(초록) 가운데 */
 .pin.ov .dot{box-sizing:border-box!important;width:24px!important;height:24px!important;border:2px solid #fff!important;display:grid;place-items:center;position:relative;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 1px 4px rgba(0,0,0,.5)!important}
 .pin.ov .gc{width:11px;height:11px;border-radius:50%;background:#3de03f;border:1.5px solid #fff;box-sizing:border-box;box-shadow:0 0 4px 1px rgba(61,224,63,.9);cursor:pointer}
@@ -424,6 +426,23 @@ function start(){
         const c=document.createElement('span'); c.className='gc'; c.title='공실 '+v.it.rows.length+'건 (클릭)'; c.onclick=e=>{ e.stopPropagation(); openR(v.it); }; dot.appendChild(c);
         if(v.it.rows.length>1){ const q=document.createElement('span'); q.className='gn'; q.textContent=v.it.rows.length; dot.appendChild(q); } });
       rmItems.forEach(it=>{ const want=rmOn&&!mset.has(it); if(it.sh!==want){ it.sh=want; it.ov.setMap(want?map:null); } }); }
+    // 공실 점을 해당 지번(건물) 중심으로 보정: 좌표→지번→지번 중심좌표 (결과는 이 기기에 저장)
+    let SN={}; try{ SN=JSON.parse(store('om-snap')||'{}'); }catch(e){}
+    const snK=it=>it.rows[0].la.toFixed(5)+','+it.rows[0].lo.toFixed(5);
+    let snQ=[], snBusy=false; const snGeo=new K.services.Geocoder();
+    function snApply(it,p){ it.sn=1; if(!p)return; it.la=p[0]; it.lo=p[1]; it.ll=new K.LatLng(p[0],p[1]); it.ov.setPosition(it.ll); }
+    async function snRun(){ if(snBusy)return; snBusy=true; let ch=false;
+      while(snQ.length){ const it=snQ.shift(); const k=snK(it);
+        if(k in SN){ snApply(it,SN[k]); ch=true; continue; }
+        const p=await new Promise(res=>{ snGeo.coord2Address(it.rows[0].lo,it.rows[0].la,(r,st)=>{
+          if(st!==K.services.Status.OK||!r.length||!r[0].address)return res(null);
+          snGeo.addressSearch(r[0].address.address_name,(r2,s2)=>{ if(s2===K.services.Status.OK&&r2.length)res([+r2[0].y,+r2[0].x]); else res(null); }); }); });
+        let v=null; if(p){ const d=Math.hypot((p[1]-it.rows[0].lo)*89000,(p[0]-it.rows[0].la)*111000); if(d<=80)v=p; }
+        SN[k]=v; snApply(it,v); ch=true; await new Promise(r=>setTimeout(r,70)); }
+      store('om-snap',JSON.stringify(SN)); snBusy=false; if(ch)mergeOv(); }
+    function snScan(){ if(!rmOn||!rmItems.length||map.getLevel()>5)return; const b=map.getBounds(); let n=0;
+      rmItems.forEach(it=>{ if(it.sn||it.rows.some(r=>r.ap)||snQ.includes(it)||!b.contain(it.ll)||n>=300)return; n++; snQ.push(it); }); if(snQ.length)snRun(); }
+    K.event.addListener(map,'idle',snScan);
     window.__rmMerge=mergeOv;
     window.__rmRe=reRM;
     function closeR(){ if(rmInfo){ rmInfo.setMap(null); rmInfo=null; } }
@@ -436,7 +455,7 @@ function start(){
       const below=py<H*0.5; const avail=Math.max(120,(below?H-py:py)-36); el.style.maxHeight=Math.min(Math.round(H*0.6),avail)+'px'; if(below){ el.style.marginBottom='0'; el.style.marginTop='20px'; el.style.borderTop='none'; el.style.borderBottom='4px solid #3de03f'; } else el.style.borderTopColor='#3de03f';
       rmInfo=new K.CustomOverlay({position:ll0,content:el,yAnchor:below?0:1,zIndex:12}); rmInfo.setMap(map); }
     function count(){ if(!RM||!rmOn){ $('rmN').textContent=RM?'0':'…'; return 0; } const b=map.getBounds(); let n=0; rmItems.forEach(it=>{ if(b.contain(it.ll))n+=it.rows.length; }); $('rmN').textContent=n.toLocaleString('ko-KR'); return n; }
-    function paintR(){ rmItems.forEach(it=>{ it.sh=rmOn; it.ov.setMap(rmOn?map:null); }); mergeOv(); if(!rmOn)closeR(); count(); }
+    function paintR(){ rmItems.forEach(it=>{ it.sh=rmOn; it.ov.setMap(rmOn?map:null); }); mergeOv(); if(!rmOn)closeR(); count(); setTimeout(snScan,300); }
     function build(){ const g=new Map(); RM.r.forEach(r=>{ if(!r.la||!r.lo)return; const p=jit(r), k=p[0].toFixed(5)+','+p[1].toFixed(5); if(!g.has(k))g.set(k,{la:p[0],lo:p[1],rows:[]}); g.get(k).rows.push(r); });
       rmItems=[...g.values()].map(it=>{ it.ll=new K.LatLng(it.la,it.lo); const el=document.createElement('div'); const mf=it.rows.some(r=>r.t==='C03')&&!it.rows.some(r=>r.t==='C01');
         el.className='rm'+(mf?' mf':'')+(it.rows.every(r=>r.ap)?' ap':'')+(it.rows.some(isNew)?' nw':''); el.title=it.rows[0].gu+' '+it.rows[0].sc+' · '+it.rows.length+'건';
@@ -468,7 +487,7 @@ function start(){
         el.onclick=()=>open(g); g.el=el;
         el.onmouseenter=()=>{ clearTimeout(hoverT); if(matchMedia('(hover:hover)').matches&&active!==g)open(g,true); };
         el.onmouseleave=()=>{ if(matchMedia('(hover:hover)').matches&&active===g)leaveSoon(g); }; // 커서를 내리면 상세창이 사라짐 (클릭해서 연 창은 ✕로 닫음)
-        g.ov=new K.CustomOverlay({position:new K.LatLng(g.pos.lat,g.pos.lng),content:el,yAnchor:0.5,zIndex:3}); }
+        g.ov=new K.CustomOverlay({position:new K.LatLng(g.pos.lat,g.pos.lng),content:el,yAnchor:0,zIndex:3}); }
       paintPins(); renderList(); }
     if(window.__rmRe)window.__rmRe();
     })();
