@@ -1,9 +1,22 @@
-<!doctype html><meta charset="utf-8"><title>short</title><body>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>링크 복사</title>
+<style>body{margin:0;font-family:"Malgun Gothic",sans-serif;background:#eef2f3;color:#172126;text-align:center;padding:24px}h1{font-size:22px}#msg{font-size:34px;font-weight:800;margin:18px 0;word-break:break-all}
+button{font:inherit;font-size:22px;font-weight:800;border:0;border-radius:12px;padding:16px 22px;margin:6px;background:#1d6b86;color:#fff;cursor:pointer}.g{background:#1f9d55}.x{background:#6b7780}pre{white-space:pre-wrap;font:inherit;font-size:20px;background:#fff;border-radius:10px;padding:14px;margin:12px 0}</style></head><body>
+<h1 id="h">링크를 짧게 만드는 중…</h1><div id="msg"></div><pre id="txt" hidden></pre>
+<div id="b" hidden><button class="g" id="cp">📋 문구 복사</button><button id="sh">📤 공유(문자·카톡)</button><button class="x" id="cl">닫기</button></div>
 <script>
 const BASE='https://applektk0065.github.io/ochang-map/maemul/';
+const $=id=>document.getElementById(id);
 async function mk(host,u){const r=await fetch('https://'+host+'/create.php?format=json&url='+encodeURIComponent(u));const j=await r.json();if(!j.shorturl)throw new Error('x');return j.shorturl;}
-addEventListener('message',async e=>{const d=e.data;if(!d||d.t!=='short'||typeof d.url!=='string'||!d.url.startsWith(BASE)){return;}
- let out=null;for(const h of ['is.gd','v.gd']){try{out=await mk(h,d.url);break;}catch(_){}}
- e.source.postMessage({t:'shorted',id:d.id,url:out},'*');});
-parent.postMessage({t:'ready'},'*');
-</script></body>
+(async()=>{
+ const long=decodeURIComponent(location.hash.slice(1));
+ if(!long.startsWith(BASE)){ $('h').textContent='잘못된 링크입니다';return; }
+ let s=null; for(const h of ['is.gd','v.gd']){ try{ s=await mk(h,long); break; }catch(_){ } }
+ const link=s||long; const text='아래 링크를 터치하세요\n'+link;
+ $('h').textContent=s?'짧은 링크가 만들어졌습니다':'짧게 만들지 못해 긴 링크를 씁니다';
+ $('msg').textContent=link.replace(/^https?:\/\//,''); $('txt').textContent=text; $('txt').hidden=false; $('b').hidden=false;
+ const copy=()=>navigator.clipboard.writeText(text).then(()=>{ $('h').textContent='복사됨 ✓ 문자나 카톡에 붙여넣으세요'; return true; }).catch(()=>false);
+ if(await copy()) setTimeout(()=>{ try{window.close()}catch(_){ } },2500);
+ $('cp').onclick=copy; $('cl').onclick=()=>window.close();
+ $('sh').onclick=()=>{ if(navigator.share)navigator.share({text}).catch(()=>{}); else copy(); };
+})();
+</script></body></html>
