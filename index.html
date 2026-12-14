@@ -437,7 +437,7 @@ function start(){
         for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){ const l=cs.get((ci+a)+','+(cj+b)); if(!l)continue; l.forEach(g=>{ const d=Math.hypot((g.pos.lng-it.lo)*89000,(g.pos.lat-it.la)*111000); if(d<bd){ bd=d; bg=g; } }); }
         it.mg=null; if(bg){ const o=best.get(bg); if(!o||bd<o.d)best.set(bg,{it,d:bd}); } });
       const mset=new Set(); best.forEach((v,g)=>{ mset.add(v.it); v.it.mg=g; const dot=g.el.querySelector('.dot'); if(!dot)return; g.el.classList.add('ov'); if(v.it.rows.some(isNew))g.el.classList.add('nw');
-        const c=document.createElement('span'); c.className='gc'; c.title='공실 '+v.it.rows.length+'건 (클릭)'; c.onclick=e=>{ e.stopPropagation(); openR(v.it); }; dot.appendChild(c);
+        const c=document.createElement('span'); c.className='gc'; c.onclick=e=>{ e.stopPropagation(); openR(v.it); }; dot.appendChild(c);
         if(v.it.rows.length>1){ const q=document.createElement('span'); q.className='gn'; q.textContent=v.it.rows.length; dot.appendChild(q); } });
       rmItems.forEach(it=>{ const want=rmOn&&!mset.has(it); if(it.sh!==want){ it.sh=want; it.ov.setMap(want?map:null); } }); }
     // 공실 점을 해당 지번(건물) 중심으로 보정: 좌표→지번→지번 중심좌표 (결과는 이 기기에 저장)
@@ -472,7 +472,7 @@ function start(){
     function paintR(){ rmItems.forEach(it=>{ it.sh=rmOn; it.ov.setMap(rmOn?map:null); }); mergeOv(); if(!rmOn)closeR(); count(); setTimeout(snScan,300); }
     function build(){ const g=new Map(); RM.r.forEach(r=>{ if(!r.la||!r.lo)return; const p=jit(r), k=p[0].toFixed(5)+','+p[1].toFixed(5); if(!g.has(k))g.set(k,{la:p[0],lo:p[1],rows:[]}); g.get(k).rows.push(r); });
       rmItems=[...g.values()].map(it=>{ it.ll=new K.LatLng(it.la,it.lo); const el=document.createElement('div'); const mf=it.rows.some(r=>r.t==='C03')&&!it.rows.some(r=>r.t==='C01');
-        el.className='rm'+(mf?' mf':'')+(it.rows.every(r=>r.ap)?' ap':'')+(it.rows.some(isNew)?' nw':''); el.title=it.rows[0].gu+' '+it.rows[0].sc+' · '+it.rows.length+'건';
+        el.className='rm'+(mf?' mf':'')+(it.rows.every(r=>r.ap)?' ap':'')+(it.rows.some(isNew)?' nw':'');
         el.innerHTML='<span class="rd"></span>'+(it.rows.some(r=>r.t==='C03'&&r.g===1)&&!it.rows.some(r=>r.g===2||r.t==='C01')?'<span class="rs">★</span>':'')+(it.rows.length>1?'<span class="rn">'+it.rows.length+'</span>':''); el.onclick=()=>openR(it);
         it.ov=new K.CustomOverlay({position:it.ll,content:el,yAnchor:.5,xAnchor:.5,zIndex:6}); return it; }); }
     function fitR(){ if(!rmItems.length)return; const bd=new K.LatLngBounds(); rmItems.forEach(it=>bd.extend(it.ll)); map.setBounds(bd,60,60,60,60); }
@@ -496,11 +496,9 @@ function start(){
   if(!G.length){ $('tPins').disabled=true; $('fBtn').disabled=true; return; }
   // 하나씩 차례로 위치 찾기 (같은 주소는 이 기기에 저장돼 다음부터 바로 표시)
   (async()=>{ for(const g of G){ g.pos=await locate(g); g.done=true;
-      if(g.pos){ const el=document.createElement('div'); el.className='pin'; el.title=g.addr;
+      if(g.pos){ const el=document.createElement('div'); el.className='pin';
         el.innerHTML=`<span class="dot"></span><span class="n"></span><span class="lb">${esc(g.rows[0].v||g.rows[0].j||'')}</span>`;
         el.onclick=()=>open(g); g.el=el;
-        el.onmouseenter=()=>{ clearTimeout(hoverT); if(matchMedia('(hover:hover)').matches&&active!==g)open(g,true); };
-        el.onmouseleave=()=>{ if(matchMedia('(hover:hover)').matches&&active===g)leaveSoon(g); }; // 커서를 내리면 상세창이 사라짐 (클릭해서 연 창은 ✕로 닫음)
         g.ov=new K.CustomOverlay({position:new K.LatLng(g.pos.lat,g.pos.lng),content:el,yAnchor:0,zIndex:3}); }
       paintPins(); renderList(); }
     if(window.__rmRe)window.__rmRe();
