@@ -329,6 +329,15 @@ const CATN=['공장','창고','토지'];
 const repJibun=j=>String(j||'').split(/[,，\/]|\s외\s?|\s및\s/)[0].replace(/\s+/g,' ').trim();
 function rec(r){ return {id:r[0],cat:CATN[r[1]]||'공장',status:r[2],sgg:r[3],emd:r[4],jibun:repJibun(r[5]),kind:r[6],zoneRaw:r[7],bldg:r[8],land:r[9],dep:r[10],rent:r[11],price:r[12],
   kwRaw:r[13],hRaw:r[14],hoist:r[15],lat:r[16],lng:r[17],doc:r[18],truck:r[19],road:r[20],reg:r[21]}; }
+// 매물장 창이 이 지도를 열었으면(w=1) 최대 3초 기다려 '큰 편집 자료'와 '비공개 메모'를 창 간 메시지로 받음 (메모는 주소·저장소에 남기지 않고 화면 메모리에만 둠)
+window.__PM=window.__PM||{on:false,memo:{},opener:null,origin:'*'};
+if(sp.get('w')&&window.opener){ await new Promise(res=>{ const to=setTimeout(res,3000);
+  window.addEventListener('message',function h(e){ if(e.source!==window.opener)return; const m=e.data; if(!m||typeof m!=='object'||m.t!=='fm-init')return; clearTimeout(to); window.removeEventListener('message',h);
+    try{ window.__PM.opener=window.opener; window.__PM.origin=e.origin==='null'?'*':e.origin; window.__PM.on=true;
+      if(typeof m.d==='string'&&m.d.length<3000000){ extra=JSON.parse(m.d); store('fm-extra',m.d); }
+      if(m.pm&&typeof m.pm==='object'){ const o={}; Object.keys(m.pm).slice(0,5000).forEach(k=>{ if(/^[\w-]{1,40}$/.test(k)&&typeof m.pm[k]==='string')o[k]=m.pm[k].slice(0,2000); }); window.__PM.memo=o; } }catch(x){}
+    res(); });
+  try{ window.opener.postMessage({t:'fm-ready'},'*'); }catch(x){} }); }
 const byId=new Map(BASEROWS.map(r=>[r[0],rec(r)]));
 if(extra){ (extra.e||[]).forEach(r=>byId.set(r[0],rec(r))); (extra.x||[]).forEach(id=>byId.delete(id)); }
 
@@ -486,6 +495,7 @@ function start(){
       <div class="a">${esc(`${x0.sgg||''} ${x0.emd||''}`.trim())}</div><ul>${roomsHtml(g)}</ul>
       <a href="https://map.naver.com/p/search/${encodeURIComponent(addrOf(x0))}" target="_blank" rel="noopener">N 네이버지도에서 보기</a>${doc?`<a href="${esc(doc)}" target="_blank" rel="noopener">📄 매물장 보기</a>`:''}`;
     el.querySelector('button').onclick=closeInfo;
+    window.__pmAdd&&window.__pmAdd(el,g.vis);
     info=new K.CustomOverlay({position:new K.LatLng(g.pos.lat,g.pos.lng),content:el,yAnchor:1,zIndex:10}); info.setMap(map);
     if(!noPan)map.panTo(new K.LatLng(g.pos.lat,g.pos.lng));
   }
@@ -555,6 +565,7 @@ function start(){
       const el=document.createElement('div'); el.className='cmb';
       el.innerHTML='<div class="info cl">'+window.__leftHtml(g)+'</div><div class="rinfo cr"><h3><span>'+esc(it.rows[0].ad||'')+'</span><button type="button" aria-label="닫기">✕</button></h3><div class="a">다른 부동산 광고현황 · '+it.rows.length+'건</div><ul>'+adLis(it)+'</ul></div>';
       el.querySelector('button').onclick=closeInfo;
+      window.__pmAdd&&window.__pmAdd(el.querySelector('.info.cl'),g.vis);
       const ll=new K.LatLng(g.pos.lat,g.pos.lng); let py=200, H=$('map').clientHeight; try{ py=map.getProjection().containerPointFromCoords(ll).y; }catch(e){}
       const below=py<H*0.5; const avail=Math.max(140,(below?H-py:py)-50); el.style.maxHeight=Math.min(Math.round(H*0.6),avail)+'px';
       if(below){ el.style.marginBottom='0'; el.style.marginTop='36px'; }
@@ -591,22 +602,32 @@ function start(){
 })();
 </script>
 <script>
-/* 🔒 비공개 메모(이 기기 전용): 지도 팝업의 📝를 눌러야 보임. 이 브라우저에만 저장되고 주소·파일·GitHub·공유에는 나가지 않음 */
+/* 🔒 비공개 메모: 매물장(시트)의 비공개 메모와 같은 메모. 매물장 창이 이 지도를 열어 줄 때만 받아서 화면 메모리에만 두고, 고치면 매물장 창으로 되돌려 보냄. 주소·저장소·GitHub·이 기기 저장소에는 남기지 않음 */
 (function(){
-  const K='pmemo:', ls={get:k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}},set:(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k);return true;}catch(e){return false;}}};
-  function keyOf(info){ const h=info.querySelector('h3 span'), a=info.querySelector('.a'); return K+((h&&h.textContent)||'').trim()+'|'+((a&&a.textContent)||'').trim(); }
-  function add(info){ if(info.dataset.pm||!info.querySelector('h3'))return; info.dataset.pm='1'; const key=keyOf(info);
-    const btn=document.createElement('button'); btn.type='button'; btn.textContent=ls.get(key)?'📝●':'📝'; btn.title='비공개 메모 (이 기기에서만 보임)'; btn.style.cssText='border:none;background:none;cursor:pointer;font-size:15px;padding:0 2px';
-    const h3=info.querySelector('h3'); h3.insertBefore(btn,h3.lastElementChild&&h3.lastElementChild.tagName==='BUTTON'?h3.lastElementChild:null);
-    let box=null; btn.onclick=e=>{ e.stopPropagation(); if(box){ box.remove(); box=null; return; }
-      box=document.createElement('div'); box.style.cssText='margin-top:8px;border-top:1px dashed #f08c00;padding-top:6px';
-      box.innerHTML='<textarea style="width:100%;box-sizing:border-box;min-height:70px;font:inherit;padding:6px;border:1px solid #c9ced1;border-radius:6px" maxlength="1000" placeholder="비공개 메모 (이 기기에서만 보임)"></textarea><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap"><button type="button" data-a="mic">🎤</button><button type="button" data-a="save">저장</button><span data-a="st" style="font-size:11px;color:#7a4a00"></span></div>';
-      info.appendChild(box); const ta=box.querySelector('textarea'), st=box.querySelector('[data-a=st]'); ta.value=ls.get(key);
+  const P=window.__PM=window.__PM||{on:false,memo:{},opener:null,origin:'*'};
+  const mk=(t,css,txt)=>{ const e=document.createElement(t); if(css)e.style.cssText=css; if(txt!=null)e.textContent=txt; return e; };
+  window.__pmAdd=function(info,vis){ try{
+    if(!info||!vis||!vis.length||info.dataset.pm)return; const h3=info.querySelector('h3'); if(!h3)return; info.dataset.pm='1';
+    const has=()=>vis.some(x=>P.memo[x.id]);
+    const btn=mk('button','border:none;background:none;cursor:pointer;font-size:15px;padding:0 2px',has()?'📝●':'📝'); btn.type='button'; btn.title='비공개 메모 (매물장과 같은 메모)';
+    h3.insertBefore(btn,h3.lastElementChild&&h3.lastElementChild.tagName==='BUTTON'?h3.lastElementChild:null);
+    let box=null;
+    btn.onclick=e=>{ e.stopPropagation(); if(box){ box.remove(); box=null; return; }
+      box=mk('div','margin-top:8px;border-top:1px dashed #f08c00;padding-top:6px'); info.appendChild(box);
       ['mousedown','touchstart','click','wheel','dblclick'].forEach(ev=>box.addEventListener(ev,x=>x.stopPropagation()));
-      box.querySelector('[data-a=save]').onclick=()=>{ const ok=ls.set(key,ta.value.trim()); btn.textContent=ta.value.trim()?'📝●':'📝'; st.textContent=ok?'저장됨 (이 기기에만)':'저장 실패'; };
-      box.querySelector('[data-a=mic]').onclick=()=>{ const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR){ st.textContent='음성 입력 미지원: 키보드 받아쓰기를 쓰세요'; return; }
-        try{ const r=new SR(); r.lang='ko-KR'; r.interimResults=false; const b=ta.value?ta.value+' ':''; r.onresult=e=>{ ta.value=(b+Array.from(e.results).map(x=>x[0].transcript).join('')).slice(0,1000); }; r.onerror=e=>{ st.textContent=(e.error==='not-allowed'?'마이크 권한 없음: 키보드 받아쓰기를 쓰세요':'음성 오류: '+e.error); }; r.onend=()=>{ if(!st.textContent)st.textContent=''; }; r.start(); st.textContent='듣는 중…'; }catch(e){ st.textContent='음성 시작 실패'; } }; }; }
-  new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType!==1)return; if(n.classList&&n.classList.contains('info'))add(n); n.querySelectorAll&&n.querySelectorAll('.info').forEach(add); })); }).observe(document.body,{childList:true,subtree:true});
+      if(!P.on){ box.appendChild(mk('div','font-size:12px;color:#7a4a00','비공개 메모는 매물장의 🗺 통합지도 버튼으로 열었을 때만 보이고 쓸 수 있습니다.')); return; }
+      vis.slice(0,8).forEach(x=>{ const row=mk('div','margin-bottom:8px');
+        row.appendChild(mk('div','font-size:11.5px;font-weight:700;color:#7a4a00;margin-bottom:2px',[x.kind||x.cat,x.bldg?'건물 '+Math.round(x.bldg)+'평':'',x.land?'토지 '+Math.round(x.land)+'평':''].filter(Boolean).join(' · ')||String(x.id)));
+        const ta=mk('textarea','width:100%;box-sizing:border-box;min-height:64px;font:inherit;padding:6px;border:1px solid #c9ced1;border-radius:6px'); ta.maxLength=2000; ta.placeholder='비공개 메모'; ta.value=P.memo[x.id]||''; row.appendChild(ta);
+        const bar=mk('div','display:flex;gap:6px;margin-top:3px;flex-wrap:wrap;align-items:center'); const mic=mk('button',null,'🎤'), sv=mk('button',null,'저장'), st=mk('span','font-size:11px;color:#7a4a00'); mic.type=sv.type='button'; bar.append(mic,sv,st); row.appendChild(bar);
+        sv.onclick=()=>{ const t=ta.value.trim().slice(0,2000); const w=P.opener||window.opener; let ok=false;
+          try{ if(w&&!w.closed){ w.postMessage({t:'fm-pm',id:String(x.id),tx:t},P.origin||'*'); ok=true; } }catch(_){}
+          if(ok){ if(t)P.memo[x.id]=t; else delete P.memo[x.id]; btn.textContent=has()?'📝●':'📝'; st.textContent='저장 요청함 → 매물장에 반영됩니다'; } else st.textContent='매물장 창이 닫혀 있어 저장하지 못했습니다. 매물장에서 지도를 다시 열어 주세요.'; };
+        mic.onclick=()=>{ const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR){ st.textContent='음성 입력 미지원: 키보드 받아쓰기를 쓰세요'; return; }
+          try{ const r=new SR(); r.lang='ko-KR'; r.interimResults=false; const b=ta.value?ta.value+' ':''; r.onresult=ev=>{ ta.value=(b+Array.from(ev.results).map(q=>q[0].transcript).join('')).slice(0,2000); st.textContent='받아썼습니다. 저장을 누르세요'; };
+            r.onerror=ev=>{ st.textContent=ev.error==='not-allowed'?'마이크 권한 없음: 키보드 받아쓰기를 쓰세요':'음성 오류: '+ev.error; }; r.start(); st.textContent='듣는 중…'; }catch(_){ st.textContent='음성 시작 실패'; } };
+        box.appendChild(row); }); };
+  }catch(e){} };
 })();
 </script>
 </body>
