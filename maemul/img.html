@@ -12,7 +12,7 @@ const F='"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif';
 const $=id=>document.getElementById(id);
 function dec(){ try{ const h=decodeURIComponent(location.hash.slice(1)); const b=h.replace(/-/g,'+').replace(/_/g,'/'); return JSON.parse(decodeURIComponent(escape(atob(b+'='.repeat((4-b.length%4)%4))))); }catch(e){ return null; } }
 function loadImg(src){ return new Promise(r=>{ const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>r(i.naturalWidth>50?i:null); i.onerror=()=>r(null); i.src=src; setTimeout(()=>r(null),20000); }); }
-async function getImg(id){ if(!id)return null; for(const u of ['https://lh3.googleusercontent.com/d/'+id+'=w1600','https://docs.google.com/presentation/d/'+id+'/export/png','https://drive.google.com/thumbnail?id='+id+'&sz=w1600']){ const i=await loadImg(u); if(i)return i; } return null; }
+async function getImg(id){ if(!id||!/^[\w-]{20,80}$/.test(String(id)))return null; for(const u of ['https://lh3.googleusercontent.com/d/'+id+'=w1600','https://docs.google.com/presentation/d/'+id+'/export/png','https://drive.google.com/thumbnail?id='+id+'&sz=w1600']){ const i=await loadImg(u); if(i)return i; } return null; }
 function wrap(ctx,text,maxW){ const words=String(text).split(' '); const out=[]; let cur=''; for(const w of words){ const t=cur?cur+' '+w:w; if(ctx.measureText(t).width>maxW&&cur){ out.push(cur); cur=w; } else cur=t; } if(cur)out.push(cur); return out; }
 const COL=[62,420,126,126,274], X0=36;
 function head(ctx,D,pg,np){ let y=0; const o=D.o;
