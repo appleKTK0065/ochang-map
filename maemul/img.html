@@ -38,7 +38,7 @@ async function makePage(D,rows,start,pg,np,imgs){
   const heights=[]; const cv=document.createElement('canvas'); cv.width=W; cv.height=6000; const c=cv.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,W,6000);
   let y=head(c,D,pg,np); y=table(c,rows,start,y);
   for(let i=0;i<rows.length;i++){ const r=rows[i]; c.fillStyle='#18202a'; c.fillRect(0,y,W,64); c.fillStyle='#fff'; c.font='800 34px '+F; c.textAlign='left'; c.fillText((CI[start+i]||(start+i+1))+'  '+r.a,20,y+43); y+=64;
-    const im=imgs[i]; if(im){ const h=Math.round(im.naturalHeight*W/im.naturalWidth); if(y+h>5990){ /* 너무 길면 줄임 */ } c.drawImage(im,0,y,W,h); y+=h+16; }
+    let im=imgs[i]; if(im&&D.nn&&im.naturalHeight/im.naturalWidth<=1.3)im=null; if(im){ const h=Math.round(im.naturalHeight*W/im.naturalWidth); if(y+h>5990){ /* 너무 길면 줄임 */ } c.drawImage(im,0,y,W,h); if(D.nn){ const f=Math.floor(h*0.92); c.fillStyle='#fff'; c.fillRect(0,y+f,W,h-f); } y+=h+16; }
     else { c.fillStyle='#fff3e0'; c.fillRect(0,y,W,200); c.strokeStyle='#f59f00'; c.lineWidth=4; c.strokeRect(2,y+2,W-4,196); c.fillStyle='#7a4a00'; c.font='800 36px '+F; c.textAlign='center'; c.fillText('매물장 그림을 불러오지 못했습니다',W/2,y+90); c.font='600 26px '+F; c.fillText('표 링크로 매물장을 확인해 주세요',W/2,y+140); c.textAlign='left'; y+=216; } }
   const out=document.createElement('canvas'); out.width=W; out.height=Math.min(6000,y); out.getContext('2d').drawImage(cv,0,0); return out; }
 const files=[];
