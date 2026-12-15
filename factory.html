@@ -590,5 +590,24 @@ function start(){
 }
 })();
 </script>
+<script>
+/* 🔒 비공개 메모(이 기기 전용): 지도 팝업의 📝를 눌러야 보임. 이 브라우저에만 저장되고 주소·파일·GitHub·공유에는 나가지 않음 */
+(function(){
+  const K='pmemo:', ls={get:k=>{try{return localStorage.getItem(k)||'';}catch(e){return '';}},set:(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k);return true;}catch(e){return false;}}};
+  function keyOf(info){ const h=info.querySelector('h3 span'), a=info.querySelector('.a'); return K+((h&&h.textContent)||'').trim()+'|'+((a&&a.textContent)||'').trim(); }
+  function add(info){ if(info.dataset.pm||!info.querySelector('h3'))return; info.dataset.pm='1'; const key=keyOf(info);
+    const btn=document.createElement('button'); btn.type='button'; btn.textContent=ls.get(key)?'📝●':'📝'; btn.title='비공개 메모 (이 기기에서만 보임)'; btn.style.cssText='border:none;background:none;cursor:pointer;font-size:15px;padding:0 2px';
+    const h3=info.querySelector('h3'); h3.insertBefore(btn,h3.lastElementChild&&h3.lastElementChild.tagName==='BUTTON'?h3.lastElementChild:null);
+    let box=null; btn.onclick=e=>{ e.stopPropagation(); if(box){ box.remove(); box=null; return; }
+      box=document.createElement('div'); box.style.cssText='margin-top:8px;border-top:1px dashed #f08c00;padding-top:6px';
+      box.innerHTML='<textarea style="width:100%;box-sizing:border-box;min-height:70px;font:inherit;padding:6px;border:1px solid #c9ced1;border-radius:6px" maxlength="1000" placeholder="비공개 메모 (이 기기에서만 보임)"></textarea><div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap"><button type="button" data-a="mic">🎤</button><button type="button" data-a="save">저장</button><span data-a="st" style="font-size:11px;color:#7a4a00"></span></div>';
+      info.appendChild(box); const ta=box.querySelector('textarea'), st=box.querySelector('[data-a=st]'); ta.value=ls.get(key);
+      ['mousedown','touchstart','click','wheel','dblclick'].forEach(ev=>box.addEventListener(ev,x=>x.stopPropagation()));
+      box.querySelector('[data-a=save]').onclick=()=>{ const ok=ls.set(key,ta.value.trim()); btn.textContent=ta.value.trim()?'📝●':'📝'; st.textContent=ok?'저장됨 (이 기기에만)':'저장 실패'; };
+      box.querySelector('[data-a=mic]').onclick=()=>{ const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR){ st.textContent='음성 입력 미지원: 키보드 받아쓰기를 쓰세요'; return; }
+        try{ const r=new SR(); r.lang='ko-KR'; r.interimResults=false; const b=ta.value?ta.value+' ':''; r.onresult=e=>{ ta.value=(b+Array.from(e.results).map(x=>x[0].transcript).join('')).slice(0,1000); }; r.onerror=e=>{ st.textContent=(e.error==='not-allowed'?'마이크 권한 없음: 키보드 받아쓰기를 쓰세요':'음성 오류: '+e.error); }; r.onend=()=>{ if(!st.textContent)st.textContent=''; }; r.start(); st.textContent='듣는 중…'; }catch(e){ st.textContent='음성 시작 실패'; } }; }; }
+  new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType!==1)return; if(n.classList&&n.classList.contains('info'))add(n); n.querySelectorAll&&n.querySelectorAll('.info').forEach(add); })); }).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body>
 </html>
