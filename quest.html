@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>태규 퀘스트 위성지도</title>
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;font-family:-apple-system,'Malgun Gothic',sans-serif;overflow:hidden}
+#map{position:absolute;inset:0}
+.bar{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;right:8px;z-index:10;display:flex;gap:6px;flex-wrap:wrap}
+.b{background:#fff;border:0;border-radius:20px;padding:10px 14px;font-size:14px;font-weight:700;color:#1f3d7a;box-shadow:0 1px 6px #0005}
+.b.on{background:#1f4fa3;color:#fff}.b.gps{position:absolute;right:0;top:48px;background:#2a7bff;color:#fff}
+.legend{position:absolute;left:8px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:10;background:#fffd;border-radius:12px;padding:8px 10px;font-size:12px;line-height:1.7}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-2px;margin-right:4px}
+.me{width:18px;height:18px;border-radius:50%;background:#2a7bff;border:3px solid #fff;box-shadow:0 0 0 6px #2a7bff55}
+.tg{font-size:34px;filter:drop-shadow(0 2px 3px #000)}
+.ring{position:relative;width:34px;height:34px;border-radius:50%;cursor:pointer}
+.ring::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--c) 0 75%,transparent 75% 100%);animation:sp 1.6s linear infinite;-webkit-mask:radial-gradient(circle,transparent 11px,#000 12px);mask:radial-gradient(circle,transparent 11px,#000 12px)}
+.ring::after{content:'';position:absolute;inset:9px;border-radius:50%;background:#fff;border:3px solid var(--c);box-shadow:0 0 6px #000a}
+@keyframes sp{to{transform:rotate(360deg)}}
+.dot{width:12px;height:12px;border-radius:50%;background:#e8e8e8;border:2px solid #666;cursor:pointer}
+.pop{background:#fff;border-radius:14px;padding:12px;width:250px;font-size:13px;line-height:1.5;box-shadow:0 2px 10px #0007;position:relative;top:-8px}
+.pop b{font-size:15px}.pop small{color:#666;display:block}
+.pop .row{display:flex;gap:6px;margin-top:8px}.pop a,.pop button{flex:1;text-align:center;padding:10px 4px;border-radius:10px;background:#1f4fa3;color:#fff;text-decoration:none;font-weight:700;border:0;font-size:13px}
+.pop button{background:#f07a1a}.x{position:absolute;right:8px;top:4px;font-size:18px;color:#999}
+#rv{position:absolute;inset:0;z-index:30;background:#000;display:none}#rv .c{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:31}
+#rvm{position:absolute;inset:0}
+#msg{position:absolute;top:100px;left:50%;transform:translateX(-50%);z-index:20;background:#000c;color:#fff;border-radius:12px;padding:8px 14px;font-size:13px;display:none;max-width:90%}
+</style></head><body>
+<div id="map"></div>
+<div class="bar"><button class="b on" id="bSat">🛰 위성</button><button class="b" id="bAll">광고 전체</button><button class="b" id="bBack">‹ 퀘스트</button><button class="b gps" id="bGps">📍 내 위치</button></div>
+<div class="legend"><i style="background:#ffd400"></i>광고 1주일 이내<br><i style="background:#22c55e"></i>1주일~1달 이내<br><i style="background:#e8e8e8;border:2px solid #666"></i>그 이전(전체 보기)</div>
+<div id="msg"></div>
+<div id="rv"><button class="b c" id="rvx">✕ 닫기</button><div id="rvm"></div></div>
+<script>
+const KEY='28b328b39b7cc02971942262317822d9';
+const Q=new URLSearchParams(location.search);
+const QUEST=Q.get('back')||'https://claude.ai/artifact/7f3ayMjcbur4iNwW3zqNYk';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function say(t,ms=3500){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>m.style.display='none',ms)}
+$('bBack').onclick=()=>{location.href=QUEST};
+const sc=document.createElement('script');sc.src='https://dapi.kakao.com/v2/maps/sdk.js?appkey='+KEY+'&libraries=services&autoload=false';
+sc.onerror=()=>say('카카오 지도를 불러오지 못했어요. 인터넷을 확인하세요.',9000);
+sc.onload=()=>kakao.maps.load(start);document.head.appendChild(sc);
+function start(){
+const K=kakao.maps;
+const tl=+Q.get('lat'),tn=+Q.get('lng');const hasT=tl&&tn;
+const map=new K.Map($('map'),{center:new K.LatLng(hasT?tl:36.90,hasT?tn:127.47),level:hasT?3:8,mapTypeId:K.MapTypeId.HYBRID});
+let sat=true;$('bSat').onclick=()=>{sat=!sat;map.setMapTypeId(sat?K.MapTypeId.HYBRID:K.MapTypeId.ROADMAP);$('bSat').classList.toggle('on',sat);$('bSat').textContent=sat?'🛰 위성':'🗺 일반'};
+if(hasT){new K.CustomOverlay({map,position:new K.LatLng(tl,tn),content:'<div class="tg">📍</div>',yAnchor:1,zIndex:9});}
+// 내 위치
+let meO=null,first=true;
+function onPos(p){const ll=new K.LatLng(p.coords.latitude,p.coords.longitude);
+ if(!meO)meO=new K.CustomOverlay({map,position:ll,content:'<div class="me"></div>',zIndex:8});else meO.setPosition(ll);
+ if(first&&!hasT){map.setCenter(ll);map.setLevel(3)}first=false;window._me=ll}
+function locErr(e){say('위치를 못 받았어요. 폰 설정에서 이 브라우저의 위치 권한을 허용해 주세요.',6000)}
+if(navigator.geolocation)navigator.geolocation.watchPosition(onPos,locErr,{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+$('bGps').onclick=()=>{if(window._me){map.setCenter(window._me);map.setLevel(3)}else{navigator.geolocation.getCurrentPosition(p=>{onPos(p);map.setCenter(window._me)},locErr,{enableHighAccuracy:true,timeout:20000})}};
+// 로드뷰
+const rvc=new K.RoadviewClient();let rv=null;
+function openRV(la,lo){const pos=new K.LatLng(la,lo);rvc.getNearestPanoId(pos,100,id=>{if(!id){say('이 근처엔 로드뷰가 없어요.');return}
+ $('rv').style.display='block';rv=new K.Roadview($('rvm'));rv.setPanoId(id,pos)})}
+$('rvx').onclick=()=>{$('rv').style.display='none';$('rvm').innerHTML=''};
+// 광고
+let items=[],objs=[],pop=null,showAll=false;
+const DAY=864e5,age=r=>r.dt?(Date.now()-new Date(r.dt+'T00:00:00+09:00').getTime())/DAY:999;
+const man=w=>Math.round((w||0)/1e4);const f=n=>Number(n).toLocaleString();
+const price=r=>r.tr==='A1'?'매매 '+f(man(r.dl))+'만':(r.tr==='B1'?'전세 ':'월세 ')+f(man(r.wr))+(r.rp?'/'+f(man(r.rp))+'만':'');
+function show(r){if(pop)pop.setMap(null);const a=age(r);
+ const el=document.createElement('div');el.className='pop';
+ el.innerHTML='<span class="x">✕</span><b>'+esc(r.tp||r.nm)+' · '+esc(price(r))+'</b><small>'+esc(r.ad)+'</small><small>건물 '+f(Math.round((r.fs||0)*0.3025))+'평 · 토지 '+f(Math.round((r.ld||0)*0.3025))+'평</small>'+(r.ds?'<small>'+esc(r.ds)+'</small>':'')+'<small>'+esc(r.bk)+' · 광고 '+esc(r.dt||'?')+(a<999?' ('+Math.floor(a)+'일 전)':'')+'</small><div class="row"><a href="'+esc(r.url)+'" target="_blank" rel="noopener">네이버 광고현황</a><button type="button">📷 로드뷰</button></div>';
+ el.querySelector('.x').onclick=()=>pop.setMap(null);el.querySelector('button').onclick=()=>openRV(r.la,r.lo);
+ pop=new K.CustomOverlay({map,position:new K.LatLng(r.la,r.lo),content:el,yAnchor:1.15,zIndex:20});}
+function draw(){objs.forEach(o=>o.setMap(null));objs=[];
+ for(const r of items){const a=age(r);if(!showAll&&a>30)continue;
+  const el=document.createElement('div');
+  if(a<=7){el.className='ring';el.style.setProperty('--c','#ffd400')}else if(a<=30){el.className='ring';el.style.setProperty('--c','#22c55e')}else el.className='dot';
+  el.onclick=()=>show(r);
+  objs.push(new K.CustomOverlay({map,position:new K.LatLng(r.la,r.lo),content:el,zIndex:a<=7?6:a<=30?5:1}))}
+ say(objs.length+'곳 표시 (광고 갱신 '+(window._upd||'')+')')}
+$('bAll').onclick=()=>{showAll=!showAll;$('bAll').classList.toggle('on',showAll);$('bAll').textContent=showAll?'1달 이내만':'광고 전체';draw()};
+fetch('ext.json').then(r=>r.json()).then(j=>{items=(j.items||[]).filter(r=>r.la&&r.lo);window._upd=j.updated;draw()}).catch(()=>say('광고 자료를 못 불러왔어요.',6000));
+}
+</script></body></html>
