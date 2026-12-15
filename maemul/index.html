@@ -100,7 +100,7 @@ td.dc{text-align:center;padding:6px 1px}
 .doc:active{background:#d9480f}
 .doc:focus-visible,.ct button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .dc .none{padding:0;font-size:12px}
-.pic{margin:16px 0 0}.pic h3{margin:0 0 6px;font-size:20px;font-weight:800}.pic img{display:block;width:100%;border:1px solid var(--major);border-radius:8px;background:#fff}.pic a.big{display:block;text-align:center;background:#f76707;color:#fff;font-size:20px;font-weight:800;border-radius:10px;padding:16px;text-decoration:none}
+.pic{position:relative;margin:16px 0 0}.pic h3{margin:0 0 6px;font-size:20px;font-weight:800}.pic img{display:block;width:100%;border:1px solid var(--major);border-radius:8px;background:#fff}.pic a.big{display:block;text-align:center;background:#f76707;color:#fff;font-size:20px;font-weight:800;border-radius:10px;padding:16px;text-decoration:none}
 .vw{position:fixed;inset:0;z-index:50;background:#111;display:flex;flex-direction:column}
 .vw[hidden]{display:none!important}
 .vbar{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#000;color:#fff;flex:none}
@@ -205,9 +205,15 @@ function rowHtml(x,i){
 }
 let VROWS=[];const CIRC=['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
 const docId=x=>/^[\w-]{20,80}$/.test(String(x.doc||''))?x.doc:'';
+const NN=/[?&]nn=1(&|$)/.test(location.search);
+function nnCover(im){ if(!NN||!im.naturalWidth)return; const h=im.offsetParent; if(!h)return;
+  let c=im._nc; if(!c){ c=im._nc=document.createElement('div'); h.appendChild(c); }
+  const W=im.offsetWidth,H=im.offsetHeight,L=im.offsetLeft,T=im.offsetTop,base='position:absolute;z-index:1;background:#fff;pointer-events:none;left:'+L+'px;width:'+W+'px;';
+  if(im.naturalHeight/im.naturalWidth<=1.3){ c.style.cssText=base+'top:'+T+'px;height:'+H+'px;display:flex;align-items:center;justify-content:center;color:#555;font:700 16px sans-serif'; c.textContent='이 매물장은 표시할 수 없습니다'; }
+  else { const y=Math.floor(H*0.92); c.textContent=''; c.style.cssText=base+'top:'+(T+y)+'px;height:'+(H-y)+'px'; } }
 function picsHtml(rows){ return rows.map((x,i)=>{ const id=docId(x); if(!id)return ''; const no=CIRC[i]||(i+1);
   return '<section class="pic"><h3>'+no+' '+esc(x.emd||'')+' '+esc(x.jibun||'')+' 매물장</h3><img data-id="'+id+'" alt="매물장" loading="lazy" src="https://drive.google.com/thumbnail?id='+id+'&sz=w1600"><a class="big" hidden href="https://drive.google.com/file/d/'+id+'/view" target="_blank" rel="noopener">📄 매물장 열기</a></section>'; }).join(''); }
-function wirePics(){ document.querySelectorAll('.pic img').forEach(im=>{ let t=0; im.addEventListener('error',()=>{ const id=im.dataset.id; if(!t){ t=1; im.src='https://lh3.googleusercontent.com/d/'+id+'=w1600'; } else { im.hidden=true; im.nextElementSibling.hidden=false; } }); }); }
+function wirePics(){ document.querySelectorAll('.pic img').forEach(im=>{ let t=0; im.addEventListener('load',()=>nnCover(im)); if(im.complete)nnCover(im); im.addEventListener('error',()=>{ const id=im.dataset.id; if(!t){ t=1; im.src='https://lh3.googleusercontent.com/d/'+id+'=w1600'; } else { im.hidden=true; im.nextElementSibling.hidden=NN; } }); }); }
 function render(D,isSample){
   const rows=norm(D), cs=contactsOf(D);
   $('sample').hidden=!isSample;
@@ -246,7 +252,8 @@ function vshow(k){ if(k<0||k>=VROWS.length)return; vi=k; const v=VROWS[k]; tried
   $('vbig').hidden=true; const im=$('vimg'); im.hidden=false; im.src='https://drive.google.com/thumbnail?id='+v.id+'&sz=w1600';
   $('vbig').href='https://drive.google.com/file/d/'+v.id+'/view';
   for(const id of ['vprev','vprev2'])$(id).disabled=k===0; for(const id of ['vnext','vnext2'])$(id).disabled=k===VROWS.length-1; }
-$('vimg').addEventListener('error',()=>{ const v=VROWS[vi]; if(!tried){ tried=1; $('vimg').src='https://lh3.googleusercontent.com/d/'+v.id+'=w1600'; } else { $('vimg').hidden=true; $('vbig').hidden=false; } });
+$('vimg').addEventListener('load',()=>nnCover($('vimg'))); window.addEventListener('resize',()=>{ document.querySelectorAll('.pic img').forEach(nnCover); nnCover($('vimg')); });
+$('vimg').addEventListener('error',()=>{ const v=VROWS[vi]; if(!tried){ tried=1; $('vimg').src='https://lh3.googleusercontent.com/d/'+v.id+'=w1600'; } else { $('vimg').hidden=true; $('vbig').hidden=NN; } });
 function vopenAt(rowIdx){ const k=VROWS.findIndex(v=>v.i===rowIdx); if(k<0)return; $('vw').hidden=false; document.body.style.overflow='hidden'; vshow(k); if(!vopen){ vopen=true; history.pushState({v:1},''); } }
 function vclose(fromPop){ if(!vopen)return; vopen=false; $('vw').hidden=true; document.body.style.overflow=''; if(!fromPop)history.back(); }
 document.addEventListener('click',e=>{ const a=e.target.closest('a.doc[data-v]'); if(!a)return; e.preventDefault(); vopenAt(+a.dataset.v); });
