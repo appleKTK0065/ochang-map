@@ -1,0 +1,226 @@
+<!doctype html><html lang=ko><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<meta name=referrer content=no-referrer>
+<title>매물장</title>
+<style>
+html,body{height:100%}
+body{font-family:'CardKR','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;margin:0;padding:8px;background:#f4f5f7;height:100vh;height:100dvh;box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+#bar{flex:none;display:flex;align-items:center;gap:8px}
+#bar button{font-size:17px;font-weight:700;padding:9px 22px;border-radius:8px;border:1px solid #3b6fe0;background:#fff;color:#2f62e0;cursor:pointer}
+#bar button:disabled{opacity:.45;cursor:default}
+#msg{font-size:14px;color:#333;margin-left:6px;min-height:20px}
+#wrap{flex:1 1 0;min-height:0;margin-top:8px}
+#out{display:block;width:100%;height:100%;object-fit:contain;background:transparent}
+#stage{position:fixed;left:-10000px;top:0}
+#dlg{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:12px}
+#dlg[hidden]{display:none}
+#dlg .box{background:#fff;border:2px solid #3b6fe0;border-radius:12px;padding:14px;width:min(320px,100%);display:flex;flex-direction:column;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+
+#dlg .t{font-size:15px;font-weight:800;color:#222;text-align:center}
+#dlg button{min-height:44px;border-radius:9px;border:1px solid #3b6fe0;background:#fff;color:#2f62e0;font-size:16px;font-weight:800;cursor:pointer}
+#dlg button.x{border-color:#bbb;color:#555}
+</style></head><body>
+<div id=bar><button id=sv disabled>저장</button><button id=sh disabled>공유</button><span id=msg>만드는 중...</span></div>
+<div id=wrap><img id=out alt=""></div>
+<div id=stage></div>
+<div id=dlg hidden role=dialog aria-modal=true aria-label="지번 공개 선택"><div class=box><div class=t id=dt>지번을 어떻게 할까요?</div><button type=button data-m=open>지번 공개</button><button type=button data-m=private>지번 비공개</button><button type=button class=x id=dx>취소</button></div></div>
+<script>
+// 시트 매물장 아이콘이 #v=<그 줄 값 JSON> 으로 엶. '상호 없음' 전용: 사무소 이름·전화·등록번호는 이 페이지에 아예 없음.
+// 사진·위성 사진·글꼴은 기존 매물장 페이지 쪽 파일을 그대로 가져다 씀.
+const BASE = "https://kanemochi826.github.io/card/";
+const Q = new URLSearchParams(location.hash.length > 1 ? location.hash.slice(1) : location.search);   // #v=... 는 서버로 안 감
+let V = {}; try { V = JSON.parse(Q.get("v") || "{}"); } catch(e) {}
+const NOPHOTO = Q.has("nophoto");
+addEventListener("hashchange", () => location.reload());
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const E = s => esc((s === undefined || s === null || s === "") ? "-" : s);
+const CIRC = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫";
+function money(x){ x = parseFloat(String(x ?? "").replace(/,/g,"")); if(!(x>0)) return ""; if(x>1e7) x/=10000;
+  const t=Math.round(x), e=Math.floor(t/10000), m=t%10000;
+  return e&&m ? `${e}억 ${m.toLocaleString()}만원` : (e ? `${e}억원` : `${m.toLocaleString()}만원`); }
+function parseParts(s){ const out=[]; for(const seg of String(s||"").split(/[\n,/;·]+/)){ const m=seg.match(/^\s*(\D.*?)\s*(\d[\d.,]*)\s*(평|㎡)?\s*$/);
+  if(m){ const n=parseFloat(m[2].replace(/,/g,"")); if(isNaN(n)) continue; out.push([m[1].trim(), Math.round(n).toLocaleString("en-US")+(m[3]||"평")]); } } return out.slice(0,12); }
+function groupParts(s){ const raw=[]; for(const seg of String(s||"").split(/[\n,/;·]+/)){ const m=seg.match(/^\s*(\D.*?)\s*(\d[\d.,]*)\s*(평|㎡)?\s*$/); if(m){ const n=parseFloat(m[2].replace(/,/g,"")); if(!isNaN(n)) raw.push([m[1].trim(), n, m[3]||"평"]); } }
+  const items = raw.slice(0,12); if(items.length < 7) return null;
+  const g = new Map(); for(const [nm,n,u] of items){ const key = nm.split(/\s+/).pop(); const e = g.get(key) || {c:0,sum:0,u}; e.c++; e.sum += n; g.set(key,e); }
+  return [...g.entries()].map(([k,e]) => [k+" "+e.c+"동", "총 "+Math.round(e.sum).toLocaleString("en-US")+e.u]); }
+function fmtRow(k,x){ const s=String(x??"").trim(); if(["","None","null"].includes(s)) return "-";
+  if(k==="입주" && ["즉시","즉시입주","즉시 입주"].includes(s)) return "즉시 입주";
+  if(k==="전기"){ if(/^[\d.]+$/.test(s)) return s+"kW"; return s.replace(/kw/gi,"kW"); } if(k==="층고" && /^[\d.]+$/.test(s)) return "약 "+s+"m";
+  if(k==="호이스트" && !/^(있음|없음|-)/.test(s)) return "있음 · "+s;
+
+  if(k==="준공"){ const m=s.match(/^(\d{4})(?:[-./년]|$)/); if(m) return m[1]+"년"; } return s; }
+function balancePh(root){ const ph = root.querySelector(".ph.n3, .ph.n2"); if(!ph) return; const r = ph.getBoundingClientRect(); const cs = getComputedStyle(ph);
+  const innerW = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 3, innerH = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 3;
+  if(innerH <= 0 || innerW <= 0) return; const gap = 8, rowH = (innerH - gap) / 2;
+  const cur = ph.querySelector("img:nth-child(2)")?.getBoundingClientRect(); if(!cur || cur.width / cur.height <= 2.3) return;
+  const w = Math.round((innerW - gap) * rowH / (innerH + rowH)); ph.style.gridTemplateColumns = `1fr ${w}px`; }
+function cardHtml(v, photos, sat, satLeft){
+  const mae=money(v.price), rent=money(v.rent), dep=money(v.dep);
+  const prices=(mae?[["매매",mae]]:[]).concat(rent?[["월세",`${dep||"협의"} / 월 ${rent}`]]:[]);
+  const land=String(v.cat||"").includes("토지"), kind=land?"토지":(v.cat||"공장");
+  const num=x=>{const s=String(x??"").trim(); return ["","None","null"].includes(s)||isNaN(parseFloat(s))?"-":Math.round(parseFloat(s)).toLocaleString("en-US")+"평";};
+  const dealTxt=String(v.deal||"").trim()||(mae&&(rent||dep)?"매매 · 임대":(mae?"매매":((rent||dep)?"임대":"")));
+  const rows=land?[["지목",v.kind],["용도지역",v.zoneRaw],["중개대상물",String(v.obj||"").trim()||"토지"],["거래형태",dealTxt]]:[["입주",v.moveIn],["전기",v.kwRaw],["층고",v.hRaw],["호이스트",v.hoist],["준공",v.built]];
+  const feats=String(v.desc||"").split(/[\n/]|▶|•/).map(x=>x.trim()).filter(Boolean).slice(0,4);
+  if(satLeft && sat){ photos=photos.slice(0,2); }
+  const ph=(satLeft&&sat?`<img class=sl src="${sat}">`:"")+photos.slice(0,3).map(u=>`<img src="${u}">`).join("");
+
+  if(satLeft && sat) sat=null;
+  const lab={"매매":"매매가","월세":"보증금 / 월세"};
+  const ppTxt=!land?"":(v.pp!==undefined&&v.pp!==null?String(v.pp).trim():((()=>{const P=parseFloat(String(v.price??"").replace(/,/g,"")),L=parseFloat(String(v.land??"").replace(/,/g,"")); if(!(P>0&&L>0))return ""; const q=P/L; return "평당 "+(q>=10?Math.round(q).toLocaleString("en-US"):q.toFixed(1))+"만원";})()));
+  const pr=prices.map(([k,p],i)=>`<div class=pr><small>${lab[k]||k}</small>${E(p)}${(i===0&&ppTxt)?`<small class=pp>(${esc(ppTxt.replace(/^\(|\)$/g,""))})</small>`:""}</div>`).join("")||"<div class=pr>협의</div>";
+  let kn=String(v.kwNote??"").trim(); if(["None","null"].includes(kn)) kn=""; kn=kn.replace(/^[() ]+|[() ]+$/g,"");
+  const rr=rows.map(([k,x])=>`<div class=r><span>${k}</span><b>${E(fmtRow(k,x))}${k==="전기"&&kn&&!land?`<small class=kn>(${esc(kn.replace(/kw/gi,"kW"))})</small>`:""}</b></div>`).join("");
+  const ff=feats.map((f,i)=>`<li><i>${i+1}</i><span class=lt>${E(f).replace(/\([^()]*\)/g, m => `<span class=nb>${m}</span>`)}</span></li>`).join("");
+  const gp=land?null:groupParts(v.parts);
+  const pts=land?"":(gp||parseParts(v.parts)).map(([n,a],i)=>`<div class=pt><small>${CIRC[i]} ${E(n)}</small><b>${E(a)}</b></div>`).join("");
+  const jib=String(v.jibun||"").replace(/\s*\(.*/,""), sp=jib.split(/\s+/).filter(Boolean), ri=sp[0]||"", jn=sp.slice(1).join(" ");
+  const full=`${ri} ${jn}`.trim(), sgg=String(v.sgg||"").trim(), emd=v.emd||"";
+  const CB=["청주시","충주시","제천시","보은군","옥천군","영동군","증평군","진천군","괴산군","음성군","단양군"];
+  const pub=!["private","priv"].includes(String(v.addrMode||"open").toLowerCase()), prov=CB.includes(sgg)?"충청북도 ":"";
+  const [T1,T2,T3]=pub?[`${emd} ${ri}`.trim(),`${sgg} ${emd} ${ri}`.trim(),`${sgg} ${emd} ${full}`.trim()]:[sgg,prov+sgg,prov+sgg];
+  const tag=mae&&!rent?"매매":(rent&&!mae?"임대":"매매·임대");
+  const featHtml=ff?`<div class="box feat"><b class=fl>특징</b><ul>${ff}</ul></div>`:"";
+
+  const bottom=(sat&&ph)?`<div class=bot><div class=bl>${featHtml}</div><div class="box satr"><img src="${sat}"></div></div>`:featHtml;
+  const topImg=ph?`<div class="box ph n${Math.min(photos.length+((ph.startsWith('<img class=sl'))?1:0),3)}">${ph}</div>`:(sat?`<div class="box satbox"><img src="${sat}"></div>`:"");
+  return `<div id=card><style>
+*{box-sizing:border-box} #card{width:794px;height:1123px;background:#fff;padding:20px;overflow:hidden;font-family:'CardKR','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#111} #in{height:100%;display:flex;flex-direction:column;justify-content:space-between;gap:12px} #in>*{flex-shrink:0}
+.box{border:2px solid #9aa1a9;border-radius:16px;padding:14px 18px} .top{display:flex;align-items:center;gap:14px}
+.tag{background:#1f8a3b;color:#fff;font-weight:800;border-radius:8px;padding:14px 18px;font-size:22px;white-space:nowrap;letter-spacing:2px} .tt{flex:1;min-width:0;word-break:keep-all} .tt b{font-size:21px;line-height:1.25;display:block} .tt div{font-size:13px;color:#666}
+.prs{display:flex;flex-direction:column;gap:6px} .pr{border:2.5px solid #3b6fe0;background:#fff;border-radius:14px;padding:6px 16px 6px;font-size:25px;font-weight:900;color:#2f62e0;text-align:right;white-space:nowrap;line-height:1.2} .pr small{display:block;font-size:12px;font-weight:600;color:#444}
+.ph{display:grid;grid-template-columns:1.65fr 1fr;grid-template-rows:1fr 1fr;gap:8px;flex:1 1 345px !important;min-height:120px;max-height:760px;flex-shrink:1 !important} .ph img{width:100%;height:100%;min-height:0;min-width:0;object-fit:cover;border-radius:8px} .ph img:first-child{grid-row:span 2} .ph img.sl{object-fit:contain;background:#1b1b1b} .ph.n2 img:last-child{grid-row:span 2} .ph.n1{display:block} #in.np{justify-content:flex-start !important} #in.np>*:last-child{margin-top:auto} .ph.n3 img:last-child{object-position:50% 100%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 30px} .grid>div{display:flex;flex-direction:column} .r{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:14px 0;font-size:18px} .r span{border-left:4px solid #3b6fe0;padding-left:10px;color:#222;font-size:15px;font-weight:600;white-space:nowrap} .r b{text-align:right}
+.r b .kn{display:block;font-size:11px;font-weight:500;color:#666;line-height:1.1}
+.satbox{flex:0 1 400px !important;height:400px;min-height:120px;flex-shrink:1 !important;display:flex;align-items:center;justify-content:center;padding:10px} .satbox img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.bot{display:flex;gap:12px;align-items:stretch;height:auto;min-height:330px;flex-shrink:0} .bl{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px} .bl .box{padding:12px 16px} .bl .feat{flex:1;align-items:stretch} .bl .feat ul{display:flex;flex-direction:column;justify-content:space-evenly} .bl li{font-size:18px;padding:8px 0} .satr{width:37%;flex-shrink:0;padding:8px;display:flex;align-items:center;justify-content:center} .satr img{width:100%;height:100%;object-fit:contain}
+.feat{display:flex;align-items:flex-start;gap:22px} .fl{color:#2f62e0;font-size:20px;font-weight:800;padding-top:6px;min-width:54px;white-space:nowrap} .nb{white-space:nowrap} .feat ul{flex:1;min-width:0}
+.pts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:0 0 10px} .pt{border:1.5px solid #9aa1a9;border-radius:10px;padding:5px 10px;min-width:84px} .pt small{display:block;font-size:12px;color:#555} .pt b{font-size:15px}
+.big{color:#2f62e0;font-size:30px;font-weight:900} ul{list-style:none;margin:0;padding:0} li{padding:8px 0;border-bottom:1px solid #eee;font-size:18px}
+li{display:flex;align-items:flex-start} .lt{flex:1;min-width:0;word-break:keep-all;overflow-wrap:break-word;line-height:1.35} li i{flex:none;margin-top:2px;display:flex;align-items:center;justify-content:center;line-height:1;background:#2f62e0;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;font-style:normal;font-size:13px;margin-right:10px}
+
+.bl .feat{padding:10px 16px} .bl .feat ul{justify-content:center} .bl li{padding:5px 0}
+.r span{font-size:17px}
+.tt div{font-size:16px}
+.prs{border:2.5px solid #3b6fe0;border-radius:14px;padding:4px 14px;gap:0;background:#fff} .pr{border:0;border-radius:0;padding:5px 0} .pr+.pr{border-top:1.5px solid #cfd9f5}
+.satr{padding:0;overflow:hidden} .satr img{object-fit:cover;border-radius:14px}
+.pr small.pp{display:block;font-size:13px;font-weight:600;color:#444;margin-top:1px} .m2{font-size:14px;font-weight:500;color:#555;margin-left:5px} .r b.sm{font-size:15px;font-weight:600;line-height:1.3;max-width:68%}
+</style><div id=in class="${(!topImg&&!sat)?'np':''}">
+<div class="box top"><div class=tag>${tag}</div><div class=tt><b>${E(T1)} ${E(kind)}</b><div>${E(T2)}${String(v.locNote||"").trim() && !["None","null"].includes(String(v.locNote).trim()) ? " · " + esc(String(v.locNote).trim()) : ""}</div></div><div class=prs>${pr}</div></div>
+${topImg}
+<div class=box><div class=grid><div>
+<div class=r><span>소재지</span><b>${E(T3)}</b></div>
+${land?"":`<div class=r style="display:block"><div style="display:flex;justify-content:space-between;align-items:center"><span>건물면적</span><b class=big>총 ${num(v.bldg)}</b></div>${pts?`<div class=pts>${pts}</div>`:""}</div>`}
+<div class=r><span>토지면적</span><b ${land?"class=big":""}>${num(v.land)}${(land&&parseFloat(v.land)>0)?`<small class=m2>(${Math.round(parseFloat(v.land)*3.3058).toLocaleString("en-US")}㎡)</small>`:""}</b></div>${land?`<div class=r><span>주변현황</span><b${String(v.around||"").length>14?" class=sm":""}>${E(v.around)}</b></div>`:""}</div><div>${rr}</div></div></div>
+${bottom}
+</div></div>`;
+}
+
+const toDataURL = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+async function photo(id){ const r = await fetch(`https://lh3.googleusercontent.com/d/${id}=w1200`, {credentials:"omit"}); if(!r.ok) throw new Error("사진 " + r.status); return toDataURL(await r.blob()); }
+async function fitSat(u, bw, bh){ const i = new Image(); i.src = u; await i.decode(); const w = i.naturalWidth, h = i.naturalHeight;
+  if(Math.min(bw/h, bh/w) <= Math.min(bw/w, bh/h) * 1.02) return u;
+  const c = document.createElement("canvas"); c.width = h; c.height = w; const x = c.getContext("2d"); x.translate(h, 0); x.rotate(Math.PI/2); x.drawImage(i, 0, 0);
+  return c.toDataURL("image/jpeg", 0.92); }
+const FONTS = [[400,"400","NotoSansKR-400.woff2"],[500,"500 600","NotoSansKR-500.woff2"],[700,"700 800","NotoSansKR-700.woff2"],[900,"900","NotoSansKR-900.woff2"]];
+let FONTCSS = null;
+const b64 = buf => { let s = "", u = new Uint8Array(buf); for(let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+async function loadFonts(){
+  if(FONTCSS !== null) return FONTCSS;
+  let css = "";
+  for(const [w, range, file] of FONTS){
+    let ok = false;
+    for(let t = 0; t < 3 && !ok; t++){
+      try{ const r = await fetch(BASE + "fonts/" + file); if(!r.ok) throw new Error(r.status); const buf = await r.arrayBuffer();
+
+        const ff = new FontFace("CardKR", buf, {weight: range}); await ff.load(); document.fonts.add(ff);
+        css += `@font-face{font-family:CardKR;font-weight:${range};src:url(data:font/woff2;base64,${b64(buf)}) format("woff2")}`; ok = true; }
+      catch(e){ await new Promise(r => setTimeout(r, 400 * (t + 1))); }
+    }
+    if(!ok) { FONTCSS = ""; return FONTCSS; }
+  }
+  await document.fonts.ready; FONTCSS = css; return css;
+}
+function fitFeat(root){ root.querySelectorAll(".lt").forEach(el => { const fs = parseFloat(getComputedStyle(el).fontSize), lh = fs * 1.35;
+  if(el.getBoundingClientRect().height < lh * 1.5) return; let k = 1;
+  while(k > 0.88){ k -= 0.02; el.style.fontSize = (fs * k) + "px"; if(el.getBoundingClientRect().height < lh * k * 1.5) return; }
+  el.style.fontSize = ""; }); }
+const msgEl = document.getElementById("msg"), outEl = document.getElementById("out"), btnSv = document.getElementById("sv"), btnSh = document.getElementById("sh");
+const say = t => { msgEl.textContent = t; };
+// 사진·위성사진·글꼴은 한 번만 받아 두고, 지번 공개/비공개 두 가지 그림을 미리 만들어 둠 (누르면 바로 저장·공유)
+let ASSETS = null, why = "";
+
+function loadAssets(){ return ASSETS || (ASSETS = (async () => {
+  let photos = [], EXT = true;
+  if(!NOPHOTO){
+    const fo = (String(V.photo||"").match(/folders\/([\w-]+)/) || [])[1];
+    let ids = [];
+    if(fo){ try { const m = await (await fetch(BASE + "photos.json?" + Date.now())).json(); const en = m[fo] || []; ids = Array.isArray(en) ? en : (en.ids || []); EXT = Array.isArray(en) ? true : (en.ext !== false); } catch(e){} }
+    if(!ids.length) why = fo ? "이 매물 사진 폴더가 아직 공개 안 됨" : "시트에 사진 폴더 링크 없음";
+    try { photos = await Promise.all(ids.slice(0,3).map(photo)); } catch(e){ photos = []; why = "사진 못 받음(" + e.message + ")"; }
+  }
+  let sat = null;
+  try { const fo2 = (String(V.photo||"").match(/folders\/([\w-]+)/) || [])[1]; if(fo2){ const sm = await (await fetch(BASE + "sats.json?" + Date.now())).json(); if(sm[fo2]) sat = await photo(sm[fo2]); }
+    if(sat) sat = await fitSat(sat, EXT ? (photos.length ? 255 : 710) : 440, EXT ? (photos.length ? 305 : 380) : 345); } catch(e){ sat = null; }
+  const fcss = await loadFonts();
+  return {photos, sat, fcss, EXT};
+})()); }
+async function render(mode){
+
+  const A = await loadAssets(); const v = Object.assign({}, V, {addrMode: mode});
+  delete v.office; delete v.tel;   // 상호·전화는 어떤 경우에도 넣지 않음
+  const satLeft = !A.EXT && !!A.sat;
+  const st = document.getElementById("stage"); st.innerHTML = cardHtml(v, A.photos, A.sat, satLeft);
+  await Promise.all([...st.querySelectorAll("img")].map(i => i.decode().catch(()=>{})));
+  fitFeat(st); balancePh(st); const inn = st.querySelector("#in"); let z = 1; while(inn.scrollHeight > inn.clientHeight + 1 && z > 0.55){ z -= 0.03; inn.style.zoom = z; }
+  const xml = new XMLSerializer().serializeToString(st.querySelector("#card"));
+  const S = 1.5, W = 794, H = 1123;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W*S}" height="${H*S}" viewBox="0 0 ${W} ${H}">${A.fcss ? `<defs><style type="text/css">${A.fcss}</style></defs>` : ""}<foreignObject width="${W}" height="${H}">${xml}</foreignObject></svg>`;
+  const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg); await img.decode();
+  const cv = document.createElement("canvas"); cv.width = W*S; cv.height = H*S; const cx = cv.getContext("2d");
+  cx.fillStyle = "#fff"; cx.fillRect(0,0,cv.width,cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+  st.innerHTML = "";
+  return await new Promise(r => cv.toBlob(r, "image/png"));
+}
+const CACHE = {}; let CHAIN = Promise.resolve();
+
+const blobFor = m => CACHE[m] || (CACHE[m] = (CHAIN = CHAIN.catch(()=>{}).then(() => render(m))));
+let shown = null;
+const showOut = b => { if(shown === b) return; shown = b; const old = outEl.src; outEl.src = URL.createObjectURL(b); if(old && old.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(old), 3000); };
+// 지번 공개/비공개 고르는 작은 창
+const dlg = document.getElementById("dlg"); let askCb = null;
+function ask(title){ return new Promise(res => { document.getElementById("dt").textContent = title; dlg.hidden = false; askCb = res; }); }
+dlg.addEventListener("click", e => { const b = e.target.closest("button"); if(!b && e.target !== dlg) return; const m = b && b.dataset.m; dlg.hidden = true; const f = askCb; askCb = null; if(f) f(m === "open" || m === "private" ? m : null); });
+addEventListener("keydown", e => { if(e.key === "Escape" && !dlg.hidden){ dlg.hidden = true; const f = askCb; askCb = null; if(f) f(null); } });
+async function doSave(){
+  const mode = await ask("저장할 매물장의 지번"); if(!mode) return;
+  say("저장 준비 중..."); const b = await blobFor(mode); showOut(b);
+  const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "매물장.png"; document.body.appendChild(a); a.click(); a.remove();
+  say(mode === "private" ? "저장했습니다 (지번 비공개)" : "저장했습니다 (지번 공개)");
+}
+async function doShare(){
+  const mode = await ask("공유할 매물장의 지번"); if(!mode) return;
+
+  say("공유 준비 중..."); const b = await blobFor(mode); showOut(b);
+  let copied = false;
+  try { await navigator.clipboard.write([new ClipboardItem({"image/png": b})]); copied = true; } catch(e){}   // 공유를 누르면 그림이 먼저 자동 복사됨
+  const f = new File([b], "매물장.png", {type:"image/png"});
+  if(navigator.canShare && navigator.canShare({files:[f]})){
+    try { await navigator.share({files:[f]}); say((copied ? "그림 복사됨 · " : "") + "공유했습니다"); }
+    catch(e){ say(e && e.name === "AbortError" ? (copied ? "그림이 복사되어 있습니다 (붙여넣기 Ctrl+V)" : "공유를 취소했습니다") : "공유창을 열지 못했습니다" + (copied ? " · 그림은 복사됨(Ctrl+V)" : "")); }
+  } else if(copied){ say("그림이 복사되었습니다. 카톡 등에 붙여넣기(Ctrl+V) 하세요"); }
+  else { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "매물장.png"; document.body.appendChild(a); a.click(); a.remove(); say("공유창을 지원하지 않아 그림을 저장했습니다"); }
+}
+btnSv.onclick = () => { doSave().catch(e => say("저장하지 못했습니다")); };
+btnSh.onclick = () => { doShare().catch(e => say("공유하지 못했습니다")); };
+(async () => {
+  if(!Object.keys(V).length){ say("시트에서 매물장 아이콘으로 열어 주세요"); return; }
+  try {
+    const b = await blobFor("open"); showOut(b); btnSv.disabled = false; btnSh.disabled = false;
+
+    say(why ? why : "저장 또는 공유를 누르세요");
+    blobFor("private");
+  } catch(e){ say("매물장을 만들지 못했습니다"); }
+})();
+</script></body></html>
