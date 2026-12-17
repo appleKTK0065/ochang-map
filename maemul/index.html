@@ -133,7 +133,7 @@ td.dc{text-align:center;padding:6px 1px}
   <div id="out"></div>
 </main>
 <div class="vw" id="vw" hidden><div class="vbar"><button class="vback" id="vback" type="button">← 뒤로가기 (표로)</button><span class="vcnt" id="vcnt"></span></div><div class="vttl" id="vttl"></div>
-<div class="vbody" id="vbody"><button class="vnav l" id="vprev" type="button" aria-label="이전 매물장">‹</button><img id="vimg" alt="매물장"><a class="big" id="vbig" hidden target="_blank" rel="noopener">📄 매물장 열기</a><button class="vnav r" id="vnext" type="button" aria-label="다음 매물장">›</button></div>
+<div class="vbody" id="vbody"><button class="vnav l" id="vprev" type="button" aria-label="이전 매물장">‹</button><img id="vimg" alt="매물장"><iframe id="vframe" title="매물장" hidden style="width:100%;height:100%;border:0;background:#fff"></iframe><a class="big" id="vbig" hidden target="_blank" rel="noopener">📄 매물장 열기</a><button class="vnav r" id="vnext" type="button" aria-label="다음 매물장">›</button></div>
 <div class="vfoot"><button id="vprev2" type="button">◀ 이전</button><button id="vnext2" type="button">다음 ▶</button></div></div>
 
 <script>
@@ -143,7 +143,9 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const fmtInt=n=>!n?'':Math.round(n).toLocaleString('ko-KR');
 function fmtMan(v){ if(!v)return ''; if(v>=10000){ const e=v/10000; return (Math.round(e*10)/10).toLocaleString('ko-KR')+'억'; } return fmtInt(v)+'만'; }
 const ICON_DOC='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>';
-const CONTACTS={j:['지인부동산','010-5486-4973'],a:['애플부동산','010-8511-0065']};
+const CONTACTS={j:['지인부동산','010-5486-4973'],a:['애플부동산','010-8511-0065'],d:['다원','010-2949-1700'],p:['대원_필구','010-3437-6652'],b:['대원_병두','010-4522-2358']};
+// 링크 c: 1 애플 · 2 지인 · 3 둘 다(예전) · 4 다원 · 5 대원_필구 · 6 대원_병두 (상호 없음은 주소 앞 ?nn=1)
+const CMAP={1:['a'],2:['j'],3:['j','a'],4:['d'],5:['p'],6:['b']}, COFFICE={1:'apple',2:'jiin',3:'jiin',4:'dawon',5:'daewon',6:'daewon'};
 
 // ---- 링크 풀기 ----
 function unesc(s){ let o=''; for(let i=0;i<s.length;i++){ const ch=s[i]; if(ch==='-'){ const n=s[++i]; o+=n==='0'?'-':n==='1'?'_':''; } else o+=ch; } return o; }
@@ -155,6 +157,13 @@ const enc=new TextEncoder();
 const sha=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)));
 // 잠가 둔 매물 자료(snap.json): 매물마다 따로 잠겨 있고, 링크에 든 11글자 열쇠로만 열림
 let snapP=null; const snap=()=>snapP||(snapP=fetch('snap.json').then(r=>r.ok?r.json():{}).catch(()=>({})));
+let snap2P=null; const snap2=()=>snap2P||(snap2P=fetch('snap2.json').then(r=>r.ok?r.json():{}).catch(()=>({})));
+async function unlock2(tok){
+  const S=await snap2(), id=b64url((await sha('i'+tok)).slice(0,6)), e=S[id]; if(!e)return null;
+  const all=b64bytes(e), key=await crypto.subtle.importKey('raw',(await sha(tok)).slice(0,16),'AES-GCM',false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:all.slice(0,12)},key,all.slice(12));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
 async function unlock(tok){
   const S=await snap(), id=b64url((await sha('i'+tok)).slice(0,6)), e=S[id]; if(!e)return null;
   const all=b64bytes(e), key=await crypto.subtle.importKey('raw',(await sha(tok)).slice(0,16),'AES-GCM',false,['decrypt']);
@@ -164,11 +173,14 @@ async function unlock(tok){
 // 짧은 링크: #k + 문의처(1 애플·2 지인·3 둘 다) + 매물마다 열쇠 11글자 (잠긴 자료에 없는 새 매물은 '-p', 그 내용은 '-x' 뒤에)
 async function decodeK(h){
   const c=+h[1]||0, items=[]; let i=2, tail='';
-  while(i<h.length){ if(h.startsWith('-p',i)){ items.push(null); i+=2; } else if(h.startsWith('-x',i)){ tail=h.slice(i+2); break; } else { items.push(h.slice(i,i+11)); i+=11; } }
-  const inline=tail?JSON.parse(await inflate(b64bytes(unesc(tail)))):[];
-  let k=0, missing=0; const rows=[];
-  for(const t of items){ if(t===null){ if(inline[k])rows.push(inline[k]); k++; continue; }
-    try{ const r=await unlock(t); if(r)rows.push(r); else missing++; }catch(e){ missing++; } }
+  while(i<h.length){ if(h.startsWith('-p',i)){ items.push(null); i+=2; } else if(h.startsWith('-x',i)){ tail=h.slice(i+2); break; } else if(h.startsWith('-c',i)){ tail=h.slice(i); break; } else { items.push(h.slice(i,i+11)); i+=11; } }
+  let tailX=tail, tailC=''; const ci=tail.indexOf('-c'); if(ci>=0){ tailX=tail.slice(0,ci); tailC=tail.slice(ci+2); }
+  const inline=tailX?JSON.parse(await inflate(b64bytes(unesc(tailX)))):[];
+  const cards=tailC?JSON.parse(await inflate(b64bytes(unesc(tailC)))):[];   // 새 매물장 값(링크 안): 매물 순서대로
+  let k=0, j=-1, missing=0; const rows=[];
+  for(const t of items){ j++; const cj=cards[j]&&typeof cards[j]==='object'?cards[j]:null;
+    if(t===null){ if(inline[k]){ if(cj)inline[k].card=cj; rows.push(inline[k]); } k++; continue; }
+    try{ const r=await unlock(t); if(r){ if(cj)r.card=cj; else { try{ const c=await unlock2(t); if(c&&typeof c==='object')r.card=c; }catch(e){} } rows.push(r); } else missing++; }catch(e){ missing++; } }
   return {v:3,c,rows,missing};
 }
 // 예전 긴 링크(#tz… / #tj…)도 계속 열림
@@ -177,13 +189,13 @@ async function decodeT(h){ const bytes=b64bytes(unesc(h.slice(2)));
 
 // 한 줄 → {emd, jibun, bldg, land, dep, rent, price, kw, hoist, doc}
 function norm(D){
-  if(D.v===3)return D.rows.map(r=>({emd:r[0],jibun:r[1],bldg:r[2],land:r[3],dep:r[4],rent:r[5],price:r[6],kw:r[7],hoist:r[8],doc:r[9]}));
+  if(D.v===3)return D.rows.map(r=>({emd:r[0],jibun:r[1],bldg:r[2],land:r[3],dep:r[4],rent:r[5],price:r[6],kw:r[7],hoist:r[8],doc:r[9],card:r.card||(r[10]&&typeof r[10]==='object'?r[10]:null)}));
   const rows=Array.isArray(D.r)?D.r.filter(Array.isArray):[];
   return rows.map(r=>{ if(D.v===2)return {emd:r[0],jibun:'',bldg:r[2],land:r[3],dep:r[4],rent:r[5],price:r[6],kw:r[7],hoist:r[8],doc:r[9]};
     const w=String(r[0]||'').split(/\s+/); return {emd:w.length>2?w[1]:w[0],jibun:w.slice(2).join(' '),bldg:r[2],land:r[3],dep:r[4],rent:r[5],price:r[6],kw:r[7],hoist:r[8],doc:r[9]}; });
 }
 function contactsOf(D){
-  if(D.v===3)return [D.c&2?CONTACTS.j:null,D.c&1?CONTACTS.a:null].filter(Boolean);
+  if(D.v===3)return (CMAP[D.c]||[]).map(k=>CONTACTS[k]);
   if(typeof D.c==='string')return [...D.c].map(k=>CONTACTS[k]).filter(Boolean);
   return (Array.isArray(D.c)?D.c:[]).filter(x=>Array.isArray(x)&&/^[\d-]{9,14}$/.test(String(x[1]||'')));
 }
@@ -192,7 +204,7 @@ const SAMPLE={v:3,c:1,rows:[['덕산읍','화상리 000-0',600,3035,15000,1500,0
 const kv=(label,val,cls)=>val?`<div class="kv ${cls||''}"><i>${label}</i><span${cls==='rent'||cls==='sale'?` class="${cls}"`:''}>${esc(val)}</span></div>`:'';
 function rowHtml(x,i){
   const id=/^[\w-]{20,80}$/.test(String(x.doc||''))?x.doc:'';
-  const doc=id?`<a class="doc" href="#" data-v="${i}" role="button" title="매물장 보기" aria-label="${esc(x.emd)} 매물장 보기">${ICON_DOC}</a>`:'<span class="none">없음</span>';
+  const doc=(id||x.card)?`<a class="doc" href="#" data-v="${i}" role="button" title="매물장 보기" aria-label="${esc(x.emd)} 매물장 보기">${ICON_DOC}</a>`:'<span class="none">없음</span>';
   const area=(x.bldg?`<div class="kv b"><i>건물</i><span>${fmtInt(x.bldg)}평</span></div>`:'')+(x.land?`<div class="kv l"><i>토지</i><span>${fmtInt(x.land)}평</span></div>`:'');
   const price=kv('보증금',fmtMan(x.dep),'rent')+kv('월세',x.rent?fmtInt(x.rent)+'만':'','rent')+kv('매매',fmtMan(x.price),'sale');
   const km=/^([\d,.]+)\s*kw$/i.exec(String(x.kw||'').trim());
@@ -203,9 +215,11 @@ function rowHtml(x,i){
     <td class="sp"><div class="kw">${kwHtml}</div><div>${x.hoist?`<span class="ho">${esc(x.hoist)}</span>`:'<span class="no">없음</span>'}</div></td>
     <td class="dc">${doc}</td></tr>`;
 }
-let VROWS=[];const CIRC=['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
+let VROWS=[], OFFC='none', OTEL='';const CIRC=['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
 const docId=x=>/^[\w-]{20,80}$/.test(String(x.doc||''))?x.doc:'';
 const NN=/[?&]nn=1(&|$)/.test(location.search);
+const CARD_BASE='https://kanemochi826.github.io/card/';
+function cardUrl(c){ const o=Object.assign({},c); o.office=OFFC; o.addrMode='open'; if(OTEL)o.tel=OTEL; return CARD_BASE+'#v='+encodeURIComponent(JSON.stringify(o))+'&embed=1'; }
 function nnCover(im){ if(!NN||!im.naturalWidth)return; const h=im.offsetParent; if(!h)return;
   let c=im._nc; if(!c){ c=im._nc=document.createElement('div'); h.appendChild(c); }
   const W=im.offsetWidth,H=im.offsetHeight,L=im.offsetLeft,T=im.offsetTop,base='position:absolute;z-index:1;background:#fff;pointer-events:none;left:'+L+'px;width:'+W+'px;';
@@ -229,14 +243,16 @@ function render(D,isSample){
     <colgroup><col class="c-loc"><col class="c-ar"><col class="c-pr"><col class="c-sp"><col class="c-dc"></colgroup>
     <thead><tr><th>위치</th><th>면적</th><th>가격</th><th class="th-sp">전기<small>호이스트</small></th><th class="th-dc">매물장</th></tr></thead>
     <tbody>${rows.map(rowHtml).join('')}</tbody></table></div>`;
-  VROWS=rows.map((x,i)=>({i,id:docId(x),t:(x.emd||'')+' '+(x.jibun||'')})).filter(v=>v.id);
+  OFFC=NN?'none':(COFFICE[D.v===3?D.c:0]||'none');
+  OTEL=(!NN&&D.v===3&&(D.c===5||D.c===6))?CONTACTS[CMAP[D.c][0]][1]:'';
+  VROWS=rows.map((x,i)=>({i,id:docId(x),card:x.card,t:(x.emd||'')+' '+(x.jibun||'')})).filter(v=>v.id||v.card);
 }
 async function boot(){
   const h=decodeURIComponent(location.hash.replace(/^#/,''));
   if(!h){ render(SAMPLE,true); return; }
   try{
     let D=null;
-    if(/^k[0-3][A-Za-z0-9-]*$/.test(h))D=await decodeK(h);
+    if(/^k[0-6][A-Za-z0-9-]*$/.test(h))D=await decodeK(h);
     else if(/^t[zj][A-Za-z0-9-]+$/.test(h))D=await decodeT(h);
     if(!D)throw new Error('bad'); render(D,false);
   }catch(e){ $('sample').hidden=true; $('contacts').innerHTML=''; $('cnt').textContent='';
@@ -249,8 +265,11 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-copy]'); 
 let vi=0,vopen=false,tried=0;
 function vshow(k){ if(k<0||k>=VROWS.length)return; vi=k; const v=VROWS[k]; tried=0;
   $('vcnt').textContent=(k+1)+' / '+VROWS.length; $('vttl').textContent=(CIRC[v.i]||(v.i+1))+' '+v.t+' 매물장';
-  $('vbig').hidden=true; const im=$('vimg'); im.hidden=false; im.src='https://drive.google.com/thumbnail?id='+v.id+'&sz=w1600';
-  $('vbig').href='https://drive.google.com/file/d/'+v.id+'/view';
+  $('vbig').hidden=true; const im=$('vimg'), fr=$('vframe');
+  for(const id of ['vprev','vnext'])$(id).hidden=!!v.card;
+  if(v.card){ im.hidden=true; im.removeAttribute('src'); fr.hidden=false; fr.src=cardUrl(v.card); }
+  else { fr.hidden=true; fr.removeAttribute('src'); im.hidden=false; im.src='https://drive.google.com/thumbnail?id='+v.id+'&sz=w1600';
+  $('vbig').href='https://drive.google.com/file/d/'+v.id+'/view'; }
   for(const id of ['vprev','vprev2'])$(id).disabled=k===0; for(const id of ['vnext','vnext2'])$(id).disabled=k===VROWS.length-1; }
 $('vimg').addEventListener('load',()=>nnCover($('vimg'))); window.addEventListener('resize',()=>{ document.querySelectorAll('.pic img').forEach(nnCover); nnCover($('vimg')); });
 $('vimg').addEventListener('error',()=>{ const v=VROWS[vi]; if(!tried){ tried=1; $('vimg').src='https://lh3.googleusercontent.com/d/'+v.id+'=w1600'; } else { $('vimg').hidden=true; $('vbig').hidden=NN; } });
