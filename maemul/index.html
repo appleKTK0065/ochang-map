@@ -219,7 +219,7 @@ let VROWS=[], OFFC='none', OTEL='';const CIRC=['①','②','③','④','⑤','�
 const docId=x=>/^[\w-]{20,80}$/.test(String(x.doc||''))?x.doc:'';
 const NN=/[?&]nn=1(&|$)/.test(location.search);
 const CARD_BASE='https://kanemochi826.github.io/card/';
-function cardUrl(c){ const o=Object.assign({},c); o.office=OFFC; o.addrMode='open'; if(OTEL)o.tel=OTEL; return CARD_BASE+'#v='+encodeURIComponent(JSON.stringify(o))+'&embed=1'; }
+function cardUrl(c,i){ const o=Object.assign({},c); o.office=OFFC; o.addrMode='open'; if(OTEL)o.tel=OTEL; return CARD_BASE+'?r='+(i||0)+'#v='+encodeURIComponent(JSON.stringify(o))+'&embed=1'; }   // 줄마다 질의(?r=)를 달리해야 iframe이 새로 열림(해시만 바뀌면 같은 문서라 이전 카드가 그대로 남음)
 function nnCover(im){ if(!NN||!im.naturalWidth)return; const h=im.offsetParent; if(!h)return;
   let c=im._nc; if(!c){ c=im._nc=document.createElement('div'); h.appendChild(c); }
   const W=im.offsetWidth,H=im.offsetHeight,L=im.offsetLeft,T=im.offsetTop,base='position:absolute;z-index:1;background:#fff;pointer-events:none;left:'+L+'px;width:'+W+'px;';
@@ -267,7 +267,7 @@ function vshow(k){ if(k<0||k>=VROWS.length)return; vi=k; const v=VROWS[k]; tried
   $('vcnt').textContent=(k+1)+' / '+VROWS.length; $('vttl').textContent=(CIRC[v.i]||(v.i+1))+' '+v.t+' 매물장';
   $('vbig').hidden=true; const im=$('vimg'), fr=$('vframe');
   for(const id of ['vprev','vnext'])$(id).hidden=!!v.card;
-  if(v.card){ im.hidden=true; im.removeAttribute('src'); fr.hidden=false; fr.src=cardUrl(v.card); }
+  if(v.card){ im.hidden=true; im.removeAttribute('src'); fr.hidden=false; fr.src=cardUrl(v.card,v.i); }
   else { fr.hidden=true; fr.removeAttribute('src'); im.hidden=false; im.src='https://drive.google.com/thumbnail?id='+v.id+'&sz=w1600';
   $('vbig').href='https://drive.google.com/file/d/'+v.id+'/view'; }
   for(const id of ['vprev','vprev2'])$(id).disabled=k===0; for(const id of ['vnext','vnext2'])$(id).disabled=k===VROWS.length-1; }
