@@ -111,6 +111,15 @@ button,input{font:inherit;color:inherit}
 .cmb .gor{text-align:right;margin-top:4px}
 .cmb a.go2{display:inline-block;padding:4px 9px;background:#03c75a;color:#fff;border-radius:6px;font-weight:800;font-size:12px;text-decoration:none}
 .cmb a.go2:hover{filter:brightness(1.1)}
+/* 정보창 배경색: 내매물=연한 빨강, 네이버=연한 초록, 직방·다방=연한 파랑 */
+.info{background:#ffeaea}.rinfo{background:#e9f8e3}
+.cmb3{display:flex;width:auto;max-width:94vw;background:#fff;color:#172126;border-radius:9px;box-shadow:0 4px 16px rgba(0,0,0,.4);overflow-x:auto;overflow-y:hidden;margin-bottom:26px;font-family:var(--font);font-size:13px;line-height:1.45}
+.cmb3>.info,.cmb3>.rinfo,.cmb3>.zdi{flex:0 0 auto;width:min(300px,84vw);min-width:0;max-width:none;max-height:inherit;margin:0;border-radius:0;box-shadow:none;overflow:auto;padding:10px 12px;display:block}
+.cmb3>.info{background:#ffeaea;border-top:4px solid #e0182d}
+.cmb3>.rinfo{background:#e9f8e3;border-top:4px solid #3de03f;border-left:1px solid #cfe2c8}
+.cmb3>.zdi{background:#e3f0ff;border-top:4px solid #00b4ff;border-left:1px solid #c7dbf3}
+.cmb3 .cap{font-size:11px;font-weight:800;margin:0 0 4px}.cmb3>.info .cap{color:#e0182d}.cmb3>.rinfo .cap{color:#2f7d12}.cmb3>.zdi .cap{color:#0b5fa8}
+.cmb3 h3{margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between;gap:8px}.cmb3 h3 button{border:none;background:none;cursor:pointer;font-size:15px;color:#5a6a72;padding:0 2px}
 /* 겹침 마커 1-B: 내 매물(빨강) 굵은 링 + 공실(초록) 가운데 */
 .pin.ov .dot{box-sizing:border-box!important;width:24px!important;height:24px!important;border:2px solid #fff!important;display:grid;place-items:center;position:relative;box-shadow:0 0 0 1px rgba(0,0,0,.4),0 1px 4px rgba(0,0,0,.5)!important}
 .pin.ov .gc{width:11px;height:11px;border-radius:50%;background:#3de03f;border:1.5px solid #fff;box-sizing:border-box;box-shadow:0 0 4px 1px rgba(61,224,63,.9);cursor:pointer}
@@ -213,7 +222,7 @@ button,input{font:inherit;color:inherit}
   <span class="fsum" id="fSum"></span>
   <span class="sp"></span>
   <button type="button" class="tg" id="tPins" aria-pressed="true" title="눌러서 매물 빨간 점을 모두 보이기 / 숨기기"><i aria-hidden="true"></i>내매물</button>
-  <button type="button" class="tg rmb" id="tRooms" aria-pressed="false" title="네이버 부동산 진천·음성 원룸·투룸·다가구 외부매물(공실)을 초록 점으로 표시"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>외부매물 <b id="rmN" title="지금 지도 화면 안에 보이는 공실 수">0</b></button>
+  <button type="button" class="tg rmb" id="tRooms" aria-pressed="false" title="네이버 부동산 진천·음성 원룸·투룸·다가구 매물(공실)을 초록 점으로 표시"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>네이버 <b id="rmN" title="지금 지도 화면 안에 보이는 공실 수">0</b></button>
   <div class="rdd" id="rMode" role="group" aria-label="거래종류"><button type="button" class="rtog" id="rTog" aria-haspopup="true" aria-expanded="false">거래종류 · <span id="rTogV">월세</span> ▾</button><div class="rmenu" id="rMenu" hidden><button type="button" data-m="rent" aria-pressed="true"><i class="ck"></i>월세</button><button type="button" data-m="sale" aria-pressed="false"><i class="ck"></i>매매</button><button type="button" data-m="jeon" aria-pressed="false"><i class="ck"></i>전세</button></div></div>
   <button type="button" class="tg" id="tGps" aria-pressed="false" title="내 위치를 지도에 표시">📍 내위치</button>
   <div class="seg" role="group" aria-label="지도 종류">
@@ -396,7 +405,7 @@ function start(){
   const shortAddr=a=>String(a||'').replace(/^.*오창읍\s*/,'')||a;
   function closeInfo(){ if(info){ info.setMap(null); info=null; } if(active&&active.el)active.el.classList.remove('on'); active=null; document.querySelectorAll('.grp.on').forEach(b=>b.classList.remove('on')); }
   function open(g,noPan,stay){
-    if(!g.pos||!g.vis.length)return; if(g.mi&&g.mi.mg===g&&g.el&&g.el.classList.contains('ov')&&window.__rmBoth)return window.__rmBoth(g,g.mi,noPan,stay); closeInfo(); active=g; sticky=noPan?null:g; if(g.el)g.el.classList.add('on');
+    if(!g.pos||!g.vis.length)return; if(window.__uniOpen&&window.__uniOpen({g:g,noPan:noPan,stay:stay}))return; if(g.mi&&g.mi.mg===g&&g.el&&g.el.classList.contains('ov')&&window.__rmBoth)return window.__rmBoth(g,g.mi,noPan,stay); closeInfo(); active=g; sticky=noPan?null:g; if(g.el)g.el.classList.add('on');
     document.querySelectorAll('.grp').forEach(b=>b.classList.toggle('on',b.dataset.a===g.addr));
     const el=document.createElement('div'); el.className='info';
     el.innerHTML=`<h3><span>${esc(villasOf(g)||g.rows[0].j||'')}</span><button type="button" aria-label="닫기">✕</button></h3>
@@ -518,7 +527,32 @@ function start(){
       info=new K.CustomOverlay({position:ll,content:el,yAnchor:below?0:1,zIndex:12}); info.setMap(map);
       if(!noPan&&!stay)map.panTo(ll); }
     window.__rmBoth=openBoth;
-    function openR(it){ if(it.mg&&it.mg.pos&&it.mg.vis&&it.mg.vis.length&&it.mg.el&&it.mg.el.classList.contains('ov'))return openBoth(it.mg,it,false,true); closeR(); const el=document.createElement('div'); el.className='rinfo';
+    // 내매물(왼쪽·연한 빨강) + 네이버(가운데·연한 초록) + 직방·다방(오른쪽·연한 파랑) 한 창으로 보기
+    window.__uniOpen=function(c){ try{
+      const api=window.__zdApi; let la,lo;
+      if(c.g&&c.g.pos){ la=c.g.pos.lat; lo=c.g.pos.lng; } else if(c.it){ la=c.it.la; lo=c.it.lo; } else { la=c.la; lo=c.lo; }
+      if(la==null||lo==null)return false;
+      const dist=(a,b)=>Math.hypot((a-la)*111000,(b-lo)*89000);
+      let g=c.g||null; if(!g&&pinsOn){ let bd=25; G.forEach(x=>{ if(x.pos&&x.vis.length&&x.ov&&x.ov.getMap()){ const dd=dist(x.pos.lat,x.pos.lng); if(dd<bd){ bd=dd; g=x; } } }); }
+      let nv=[]; if(rmOn){ rmItems.forEach(x=>{ if(dist(x.la,x.lo)<=25)nv=nv.concat(x.rows); }); } else if(c.it)nv=c.it.rows.slice();
+      let zr=[]; if(api&&api.near)zr=api.near(la,lo);
+      const n=(g?1:0)+(nv.length?1:0)+(zr.length?1:0); if(n<2)return false;
+      closeInfo(); closeR(); if(api&&api.close)api.close();
+      if(g){ active=g; sticky=g; if(g.el)g.el.classList.add('on'); document.querySelectorAll('.grp').forEach(b=>b.classList.toggle('on',b.dataset.a===g.addr)); }
+      const cols=[];
+      if(g)cols.push('<div class="info"><h3><span>'+esc(villasOf(g)||g.rows[0].j||'')+'</span></h3><div class="cap">내 매물 정보</div><div class="a">'+esc(shortAddr(g.addr))+(g.pos.approx?' (근사 위치)':'')+'</div><ul>'+roomsHtml(g)+'</ul><a href="https://map.naver.com/p/search/'+encodeURIComponent(g.addr)+'" target="_blank" rel="noopener">N 네이버지도에서 보기</a></div>');
+      if(nv.length)cols.push('<div class="rinfo"><h3><span>'+esc(nv[0].gu+' '+nv[0].sc)+'</span></h3><div class="cap">네이버부동산 · '+nv.length+'건</div><ul>'+adLis({rows:nv})+'</ul></div>');
+      if(zr.length)cols.push('<div class="zdi"><h3><span>'+esc((zr[0].gu||'')+' '+(zr[0].sc||''))+'</span></h3><div class="cap">직방·다방 · '+zr.length+'건</div>'+api.html(zr)+'</div>');
+      const el=document.createElement('div'); el.className='cmb3'; el.innerHTML=cols.join('');
+      const last=el.lastElementChild.querySelector('h3'); const xb=document.createElement('button'); xb.type='button'; xb.setAttribute('aria-label','닫기'); xb.textContent='✕'; xb.onclick=()=>{ closeInfo(); if(api&&api.close)api.close(); }; last.appendChild(xb);
+      const ll=new K.LatLng(la,lo); let py=200, H=$('map').clientHeight; try{ py=map.getProjection().containerPointFromCoords(ll).y; }catch(e){}
+      const below=py<H*0.5; const avail=Math.max(140,(below?H-py:py)-50); const mh=Math.min(Math.round(H*0.6),avail); el.style.maxHeight=mh+'px'; el.style.height=''; 
+      let px=300, MW=$('map').clientWidth||900; try{ px=map.getProjection().containerPointFromCoords(ll).x; }catch(e){} const cw=Math.max(200,Math.min(300,Math.floor((MW-16)/n))); [...el.children].forEach(ch=>{ ch.style.width=cw+'px'; }); const TW=Math.min(cw*n,MW-16); el.style.maxWidth=TW+'px'; const left=Math.max(8,Math.min(px-TW/2,MW-8-TW)); const xa=Math.max(0,Math.min(1,(px-left)/TW)); 
+      if(below){ el.style.marginBottom='0'; el.style.marginTop='36px'; }
+      info=new K.CustomOverlay({position:ll,content:el,xAnchor:xa,yAnchor:below?0:1,zIndex:13}); info.setMap(map);
+      if(c.g&&!c.noPan&&!c.stay)map.panTo(ll);
+      return true; }catch(e){ console.error('uniOpen',e); return false; } };
+    function openR(it){ if(window.__uniOpen&&window.__uniOpen({it:it}))return; if(it.mg&&it.mg.pos&&it.mg.vis&&it.mg.vis.length&&it.mg.el&&it.mg.el.classList.contains('ov'))return openBoth(it.mg,it,false,true); closeR(); const el=document.createElement('div'); el.className='rinfo';
       el.innerHTML='<h3><span>'+esc(it.rows[0].gu+' '+it.rows[0].sc)+' · 공실 '+it.rows.length+'건</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+it.rows.map(r=>
         '<li><b>'+esc(tradeTxt(r))+'</b>'+(isNew(r)?'<span class="nw">NEW</span>':'')+(r.g===2?'<span class="gt g2">다가구</span>':r.g===1?'<span class="gt g1" title="'+esc(r.gw||'')+'">다가구 의심</span>':r.t==='C03'?'<span class="gt" style="background:#eee;color:#555">단독</span>':r.t==='C02'?'<span class="gt g2">다세대</span>':'')+'<a class="go" href="https://fin.land.naver.com/articles/'+esc(r.n)+'" target="_blank" rel="noopener">네이버페이 부동산 광고 보기 ↗</a><small>'+esc((r.t==='C03'?'다가구/단독':r.t==='C02'?'다세대/연립':'원·투룸'))+(r.nm?' · '+esc(r.nm):'')+(r.fl?' · '+esc(r.fl)+'층':'')+(r.ex?' · 전용 '+r.ex+'㎡':r.ld?' · 대지 '+r.ld+'㎡':'')+(r.mf?' · 관리비 '+r.mf+'만':'')+'</small>'+
         (r.ds?'<small>'+esc(r.ds)+'</small>':'')+'<small>'+esc(r.bk)+(r.dt?' · 등록 '+esc(r.dt):'')+(r.ap?' · 대략 위치':'')+'</small></li>').join('')+'</ul>';
@@ -534,7 +568,7 @@ function start(){
         el.innerHTML='<span class="rd"></span>'+(it.rows.some(r=>r.t==='C03'&&r.g===1)&&!it.rows.some(r=>r.g===2||r.t==='C01')?'<span class="rs">★</span>':'')+(it.rows.length>1?'<span class="rn">'+it.rows.length+'</span>':'')+(function(){ const f=frac(it); it.st=f; return '<span class="rf'+(f.a?' me':'')+'" title="우리 부동산 '+f.a+'곳 / 전체 광고 부동산 '+f.t+'곳">'+f.a+'/'+f.t+'</span>'; })(); el.onclick=()=>openR(it);
         it.ov=new K.CustomOverlay({position:it.ll,content:el,yAnchor:.5,xAnchor:.5,zIndex:6}); return it; }); }
     function fitR(){ if(!rmItems.length)return; const bd=new K.LatLngBounds(); rmItems.forEach(it=>bd.extend(it.ll)); map.setBounds(bd,60,60,60,60); }
-    function setR(on){ rmOn=on; store('om-rooms',on?'1':'0'); $('tRooms').setAttribute('aria-pressed',on); if(on&&RM&&!rmFit&&!K.__rmNoFit){ rmFit=true; fitR(); } paintR(); if(on&&RM)toast('외부매물 '+RM.r.length.toLocaleString('ko-KR')+'건 · 네이버 부동산 '+RM.u+' 기준'); }
+    function setR(on){ rmOn=on; store('om-rooms',on?'1':'0'); $('tRooms').setAttribute('aria-pressed',on); if(on&&RM&&!rmFit&&!K.__rmNoFit){ rmFit=true; fitR(); } paintR(); if(on&&RM)toast('네이버 '+RM.r.length.toLocaleString('ko-KR')+'건 · 네이버 부동산 '+RM.u+' 기준'); }
     $('tRooms').onclick=()=>{ if(!RM){ toast('공실 자료를 불러오는 중입니다'); rmOn=!rmOn; $('tRooms').setAttribute('aria-pressed',rmOn); return; } setR(!rmOn); };
     K.event.addListener(map,'idle',count); K.event.addListener(map,'zoom_changed',count);
     $('tRooms').setAttribute('aria-pressed',rmOn);
@@ -564,6 +598,6 @@ function start(){
 }
 })();
 </script>
-<script src="zd.js?v=2"></script>
+<script src="zd.js?v=3"></script>
 </body>
 </html>
