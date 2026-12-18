@@ -24,7 +24,7 @@
      +'.zdi .nw.f24{background:#ff2bd6;color:#fff;box-shadow:0 0 6px rgba(255,43,214,.9)}.zdi .src.n{background:#03c75a}.zdi a.go.n{background:#03c75a}.zdi .sec{margin:8px 0 2px;font-size:12px;font-weight:800;color:#3d5200}.zdi .sec.zb{color:#00587a}'
      +'.zd.nw::before,.zd.nw3::before{content:"";position:absolute;left:50%;top:50%;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;box-sizing:border-box;pointer-events:none;z-index:1;background:conic-gradient(rgba(25,227,255,0) 0deg,#19e3ff 300deg,#19e3ff 360deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));filter:drop-shadow(0 0 3px rgba(0,0,0,.9));animation:rmSpin 1s linear infinite}'
      +'.zd.nw3::before{background:conic-gradient(rgba(255,230,0,0) 0deg,#ffe600 300deg,#ffe600 360deg);width:36px;height:36px;margin:-18px 0 0 -18px;filter:drop-shadow(0 0 2px rgba(0,0,0,.95)) drop-shadow(0 0 5px rgba(255,230,0,.9))}'
-     +'.zdi{overflow-x:hidden!important;background:#fff;color:#172126;border-radius:9px;box-shadow:0 4px 16px rgba(0,0,0,.35);padding:10px 12px;min-width:250px;max-width:350px;max-height:46vh;overflow:auto;font-family:var(--font);font-size:13px;line-height:1.45;margin-bottom:20px;border-top:4px solid #00b4ff}'
+     +'.zdi{overflow-x:hidden!important;color:#172126;border-radius:9px;box-shadow:0 4px 16px rgba(0,0,0,.35);padding:10px 12px;min-width:250px;max-width:350px;max-height:46vh;overflow:auto;font-family:var(--font);font-size:13px;line-height:1.45;margin-bottom:20px;border-top:4px solid #00b4ff;background:#e3f0ff}'
      +'.zdi h3{margin:0 0 4px;font-size:14px;display:flex;justify-content:space-between;gap:8px}'
      +'.zdi h3 button{border:none;background:none;cursor:pointer;font-size:15px;color:#5a6a72;padding:0 2px}'
      +'.zdi ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}'
@@ -76,13 +76,14 @@
       return '<li><b class="pr">'+esc(tradeTxt(r))+'</b>'+(isFresh(r)?'<span class="nw f24">24시간 NEW</span>':(isNew(r)?'<span class="nw">NEW</span>':''))+srcs+'<span class="acc '+r.cf+'" title="건축물대장·교차검증으로 추정한 위치 정확도">'+accTxt+' 약 '+r.pb+'%</span>'
         +'<small>'+esc(r.tp||'원·투룸')+(r.fl&&r.fl!=='/'?' · '+esc(r.fl)+'층':'')+(r.ex?' · 전용 '+r.ex+'㎡':'')+(r.mf?' · 관리비 '+r.mf+'만':'')+'</small>'
         +(r.ds?'<small>'+esc(r.ds)+'</small>':'')+'<small>'+esc(r.bk)+(r.dt?' · 등록 '+esc(r.dt):'')+(r.lj?' · '+esc(r.lj):'')+'</small>'+led+links+'</li>'; }
-    function openI(it){ closeI(); var el=document.createElement('div'); el.className='zdi';
+    function openI(it){ if(window.__uniOpen&&window.__uniOpen({la:it.la,lo:it.lo}))return; closeI(); var el=document.createElement('div'); el.className='zdi';
       el.innerHTML='<h3><span>'+esc((it.rows[0].gu||'')+' '+(it.rows[0].sc||''))+' · 직방·다방 '+it.rows.length+'건</span><button type="button" aria-label="닫기">✕</button></h3>'+(it.nv&&it.nv.length?'<div class="sec zb">직방·다방 '+it.rows.length+'건</div>':'')+'<ul>'+it.rows.map(liHtml).join('')+'</ul>'+nvHtml(it);
       el.querySelector('button').onclick=closeI;
       var py=200,H=$('map').clientHeight; try{ py=map.getProjection().containerPointFromCoords(it.ll).y; }catch(e){}
       var below=py<H*0.5; var avail=Math.max(120,(below?H-py:py)-36); el.style.maxHeight=Math.min(Math.round(H*0.6),avail)+'px';
       if(below){ el.style.marginBottom='0'; el.style.marginTop='20px'; el.style.borderTop='none'; el.style.borderBottom='4px solid #00b4ff'; }
       info=new K.CustomOverlay({position:it.ll,content:el,yAnchor:below?0:1,zIndex:13}); info.setMap(map); }
+    window.__zdApi={ near:function(la,lo){ if(!on||!items.length)return []; var out=[]; items.forEach(function(it){ if(Math.hypot((it.la-la)*111000,(it.lo-lo)*89000)<=20)out=out.concat(it.rows); }); return out; }, html:function(rows){ return '<ul>'+rows.map(liHtml).join('')+'</ul>'; }, close:function(){ closeI(); } };
     function build(){ items.forEach(function(it){ it.ov.setMap(null); }); closeI();
       var g=new Map(); ALL.r.filter(keep).forEach(function(r){ var k=r.la.toFixed(5)+','+r.lo.toFixed(5); if(!g.has(k))g.set(k,{la:r.la,lo:r.lo,rows:[]}); g.get(k).rows.push(r); });
       items=Array.from(g.values()).map(function(it){ it.ll=new K.LatLng(it.la,it.lo); var el=document.createElement('div');
