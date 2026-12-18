@@ -262,7 +262,9 @@ async function readPayload(){ const sp=new URLSearchParams(location.search); let
   if(!raw)return null;
   try{ let bytes=b64ToBytes(raw);
     if(z){ const ds=new DecompressionStream('deflate-raw'); bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer()); }
-    return JSON.parse(new TextDecoder().decode(bytes)); }catch(e){ return null; } }
+    const o=JSON.parse(new TextDecoder().decode(bytes));
+    if(o&&o.g&&!o.p){ o.p=[]; o.g.forEach(g=>{ const a='충청북도 '+g[0], j=String(g[0]).split(/\s+/).pop()||''; (g[2]||[]).forEach(r=>{ const x={a:a,v:g[1]||'',u:r[0]||'',j:j,d:r[1],r:r[2]}; if(r[3])x.t=r[3]; if(r[4])x.m=r[4]; o.p.push(x); }); }); delete o.g; }
+    return o; }catch(e){ return null; } }
 let payload=await readPayload();
 if(payload){ store('om-data',JSON.stringify(payload)); if(payload.k)store('om-key',payload.k); if(payload.b)store('om-back',payload.b); }
 if(location.search||location.hash.length>1)history.replaceState(null,'',location.pathname);
@@ -307,7 +309,7 @@ function start(){
   const _ocN=((payload&&payload.p)||[]).filter(r=>/오창|청주/.test(r.a||'')).length, _jcN=((payload&&payload.p)||[]).filter(r=>/진천군|음성군/.test(r.a||'')).length;
   const _rg=payload&&payload.rg; const IS_OC=_rg?(_rg!=='jc'&&!(/jc|jin|음성|진천/i.test(_rg))):(_ocN>_jcN);
   const map=new K.Map($('map'),{center:IS_OC?new K.LatLng(OCHANG.lat,OCHANG.lng):new K.LatLng(36.885186,127.498155),level:5});
-  map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
+  map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT); window.__map=map;
 
   // ---- 위성 / 지적: 각각 켜고 끔. 처음엔 위성만 켜짐 ----
   let sky=true, cad=false;
@@ -559,5 +561,6 @@ function start(){
 }
 })();
 </script>
+<script src="zd.js?v=1"></script>
 </body>
 </html>
