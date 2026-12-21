@@ -1,0 +1,198 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2563eb"><title>가계약 문자</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;background:#f1f5f9;color:#0f172a;padding-bottom:96px}
+.top{background:#2563eb;color:#fff;position:sticky;top:0;z-index:5}
+.top h1{margin:0;padding:10px 14px 4px;font-size:17px}
+.tabs{display:flex}
+.tabs button{flex:1;border:0;background:none;color:#bfdbfe;padding:9px 0 10px;font-size:13px;border-bottom:3px solid transparent}
+.tabs button.on{color:#fff;font-weight:700;border-color:#fff}
+.tabs button.done::after{content:" ✓"}
+main{padding:12px;max-width:560px;margin:auto}
+.card{background:#fff;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px #0001}
+.card h2{margin:0 0 8px;font-size:15px;color:#2563eb}
+label{display:block;font-size:12px;color:#64748b;margin:10px 0 4px}
+input,select{width:100%;font-size:18px;padding:12px;border:1.5px solid #cbd5e1;border-radius:10px;background:#fff}
+input:focus{outline:0;border-color:#2563eb}
+.r2{display:flex;gap:8px}.r2>div{flex:1;min-width:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{border:1.5px solid #cbd5e1;background:#fff;border-radius:999px;padding:7px 13px;font-size:14px;color:#334155}
+.chip.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.sw{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid #f1f5f9;font-size:15px}
+.sw small{display:block;color:#94a3b8;font-size:12px}
+.sw input{width:24px;height:24px}
+.pv{white-space:pre-wrap;background:#fffbea;border:1px solid #fde68a;border-radius:10px;padding:12px;font-size:14px;line-height:1.55;max-height:46vh;overflow:auto}
+.btn{width:100%;border:0;border-radius:12px;padding:15px;font-size:17px;font-weight:700;background:#2563eb;color:#fff}
+.btn.g{background:#e2e8f0;color:#0f172a;font-weight:600;margin-top:8px}
+.btn.ok{background:#16a34a}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e2e8f0;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;z-index:6}
+.bar .btn{margin:0}
+.bar .btn.g{flex:0 0 30%}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #f1f5f9;font-size:15px}
+.chk input{width:24px;height:24px;flex:none}
+.warn{background:#fef2f2;color:#991b1b;border-radius:10px;padding:10px;font-size:13px;margin-bottom:10px}
+.to{font-size:13px;color:#64748b;margin-bottom:6px}
+.hide{display:none}
+</style></head><body>
+<div class="top"><h1>🏠 가계약 문자</h1>
+<div class="tabs" id="tabs"></div></div>
+<main>
+
+<!-- STEP 0 입력 -->
+<section id="s0">
+<div class="card"><h2>① 물건</h2>
+<label>주소 / 빌라명 / 호수</label><input id="addr" placeholder="진천읍 ○○빌라 301호" autocomplete="off">
+<div class="chips" data-for="type"><button class="chip on" data-v="원룸">원룸</button><button class="chip" data-v="투룸">투룸</button></div>
+</div>
+<div class="card"><h2>② 금액 (만원)</h2>
+<div class="r2"><div><label>보증금</label><input id="dep" inputmode="numeric" placeholder="500"></div><div><label>월세</label><input id="rent" inputmode="numeric" placeholder="40"></div></div>
+<div class="r2"><div><label>관리비</label><input id="mfee" inputmode="numeric" placeholder="5"></div><div><label>가계약금</label><input id="down" inputmode="numeric" placeholder="50"></div></div>
+<div class="chips" data-for="down"><button class="chip" data-v="30">30</button><button class="chip" data-v="50">50</button><button class="chip" data-v="100">100</button></div>
+<label>관리비 포함 항목 (눌러서 선택)</label>
+<div class="chips multi" id="inc"><button class="chip" data-v="수도">수도</button><button class="chip" data-v="인터넷">인터넷</button><button class="chip" data-v="청소">청소</button><button class="chip" data-v="TV">TV</button><button class="chip on" data-v="전기·가스 별도">전기·가스 별도</button></div>
+</div>
+<div class="card"><h2>③ 일정</h2>
+<label>본계약 일자</label>
+<div class="chips" id="cdchips"></div>
+<div class="r2"><div><input id="cdate" type="date"></div><div><input id="ctime" type="time" value="14:00"></div></div>
+<label>입주일 (잔금일)</label><input id="mdate" type="date">
+<label>계약기간</label>
+<div class="chips" data-for="months"><button class="chip" data-v="6">6개월</button><button class="chip on" data-v="12">1년</button><button class="chip" data-v="24">2년</button></div>
+<div id="endtxt" class="to" style="margin-top:8px"></div>
+</div>
+<div class="card"><h2>④ 당사자</h2>
+<div class="r2"><div><label>임대인</label><input id="lname" placeholder="성함"></div><div><label>&nbsp;</label><input id="lphone" type="tel" placeholder="010-0000-0000"></div></div>
+<div class="r2"><div><label>임차인</label><input id="tname" placeholder="성함"></div><div><label>&nbsp;</label><input id="tphone" type="tel" placeholder="010-0000-0000"></div></div>
+<label>옵션 / 수리 (선택)</label><input id="opt" placeholder="에어컨·냉장고 / 도배 임대인">
+</div>
+<div class="card"><h2>⑤ 문구 옵션</h2>
+<div class="sw"><div>중개보수 확약<small>해제돼도 일방 사정이면 그 당사자 부담</small></div><input type="checkbox" id="o_fee" checked></div>
+<div class="sw"><div>입금·책임 한정<small>예금주 확인은 당사자 책임, 중개사 미보증</small></div><input type="checkbox" id="o_liab" checked></div>
+<div class="sw"><div>현 상태·하자 통보<small>입주일 포함 3일 내 사진 통보</small></div><input type="checkbox" id="o_cond" checked></div>
+<div class="sw"><div>표준특약 사전동의<small>청소비·원상복구·정산·중도퇴실</small></div><input type="checkbox" id="o_std" checked></div>
+<div class="r2"><div><label>퇴실 청소비(만원, 정액)</label><input id="clean" inputmode="numeric" value="5"></div><div><label>중개사 표기 (고객용)</label><input id="co" placeholder="비우면 표기 없음"></div></div>
+<div class="to" style="margin-top:6px">타 중개사에게 공유할 때는 중개사 표기를 비우세요.</div>
+</div>
+</section>
+
+<!-- STEP 1 임대인 -->
+<section id="s1" class="hide">
+<div class="card"><h2>임대인에게 조건 확인</h2>
+<div class="to" id="to1"></div><div class="pv" id="pv1"></div>
+<button class="btn g" onclick="copyTxt('pv1')">📋 복사 (카톡용)</button></div>
+<div class="card"><h2>답장 받으면 체크</h2>
+<label class="chk"><input type="checkbox" id="k_agree"><span>임대인 "동의합니다" 답장 받음<br><small style="color:#94a3b8">캡처 보관</small></span></label>
+<label class="chk"><input type="checkbox" id="k_owner"><span>예금주 = 등기부 소유자 확인<br><small style="color:#94a3b8">대리인이면 위임장·인감증명서</small></span></label>
+<label>임대인 계좌 (은행 계좌번호)</label><input id="acct" placeholder="농협 123-456-789012">
+<label>예금주</label><input id="holder" placeholder="김집주">
+</div></section>
+
+<!-- STEP 2 임차인 -->
+<section id="s2" class="hide">
+<div id="w2" class="warn hide">임대인 동의·소유자 확인(2단계)을 먼저 끝내세요.</div>
+<div class="card"><h2>임차인에게 조건 확인 + 입금 안내</h2>
+<div class="to" id="to2"></div><div class="pv" id="pv2"></div>
+<button class="btn g" onclick="copyTxt('pv2')">📋 복사 (카톡용)</button></div>
+<div class="card"><h2>답장 받으면 체크</h2>
+<label class="chk"><input type="checkbox" id="k_tagree"><span>임차인 "동의합니다" 답장 받음</span></label>
+<label class="chk"><input type="checkbox" id="k_paid"><span>가계약금 입금 확인</span></label>
+</div></section>
+
+<!-- STEP 3 입금 후 -->
+<section id="s3" class="hide">
+<div class="card"><h2>입금 확인 → 임차인</h2>
+<div class="to" id="to3"></div><div class="pv" id="pv3"></div>
+<button class="btn g" onclick="sendTo('pv3','3')">📨 임차인에게 문자</button></div>
+<div class="card"><h2>입금 확인 → 임대인</h2>
+<div class="to" id="to4"></div><div class="pv" id="pv4"></div>
+<button class="btn g" onclick="sendTo('pv4','4')">📨 임대인에게 문자</button></div>
+<div class="card"><button class="btn g" style="margin:0" onclick="newCase()">🗑 새 건 시작 (초기화)</button></div>
+</section>
+</main>
+<div class="bar"><button class="btn g" id="back" onclick="go(cur-1)">이전</button><button class="btn" id="main" onclick="mainAct()"></button></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const TXT=['addr','dep','rent','mfee','down','cdate','ctime','mdate','lname','lphone','tname','tphone','opt','clean','co','acct','holder'];
+const CHK=['o_fee','o_liab','o_cond','o_std','k_agree','k_owner','k_tagree','k_paid'];
+let S={type:'원룸',months:'12',inc:['전기·가스 별도']};
+try{Object.assign(S,JSON.parse(LS.g('g2_S')||'{}'))}catch(e){}
+function save(){TXT.forEach(k=>S[k]=$(k).value);CHK.forEach(k=>S[k]=$(k).checked);LS.s('g2_S',JSON.stringify(S))}
+TXT.forEach(k=>{if(S[k]!==undefined)$(k).value=S[k]});
+CHK.forEach(k=>{if(S[k]!==undefined)$(k).checked=S[k]});
+// chips
+function paint(){
+ document.querySelectorAll('.chips[data-for]').forEach(c=>{const f=c.dataset.for;c.querySelectorAll('.chip').forEach(b=>b.classList.toggle('on',String(S[f])===b.dataset.v))});
+ document.querySelectorAll('#inc .chip').forEach(b=>b.classList.toggle('on',S.inc.includes(b.dataset.v)));
+ const cd=$('cdate').value;document.querySelectorAll('#cdchips .chip').forEach(b=>b.classList.toggle('on',b.dataset.v===cd));
+ $('endtxt').textContent=$('mdate').value?`계약 종료: ${endDate()}`:'입주일을 선택하면 종료일이 계산됩니다';
+}
+document.querySelectorAll('.chips[data-for]').forEach(c=>c.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const f=c.dataset.for;S[f]=b.dataset.v;if(f==='down')$('down').value=b.dataset.v;if(f==='months')S.months=b.dataset.v;save();paint();refresh()}));
+$('inc').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const v=b.dataset.v,i=S.inc.indexOf(v);i<0?S.inc.push(v):S.inc.splice(i,1);save();paint()});
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const wd=['일','월','화','수','목','금','토'];
+(function(){const box=$('cdchips');[['오늘',0],['내일',1],['모레',2],['3일뒤',3]].forEach(([n,a])=>{const d=new Date();d.setDate(d.getDate()+a);const b=document.createElement('button');b.className='chip';b.textContent=n;b.dataset.v=iso(d);b.onclick=()=>{$('cdate').value=b.dataset.v;save();paint();refresh()};box.appendChild(b)})})();
+if(!$('cdate').value){const d=new Date();d.setDate(d.getDate()+3);$('cdate').value=iso(d)}
+$('down').addEventListener('input',()=>{S.down=$('down').value;paint()});
+document.querySelectorAll('input').forEach(i=>i.addEventListener('input',()=>{save();paint();refresh()}));
+// text helpers
+const fd=s=>{if(!s)return'○월 ○일';const d=new Date(s);return `${d.getMonth()+1}월 ${d.getDate()}일(${wd[d.getDay()]})`};
+function endDate(){const m=$('mdate').value;if(!m)return'○년 ○월 ○일';const d=new Date(m);d.setMonth(d.getMonth()+(+S.months||12));d.setDate(d.getDate()-1);return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`}
+const v=(k,u='')=>$(k).value?$(k).value+u:'○'+u;
+const per=()=>{const m=+S.months;return m==12?'1년':m==24?'2년':m+'개월'};
+const sig=()=>$('co').value?`\n- ${$('co').value}`:'';
+function STD(){return `1. 현 시설 상태 기준 계약. 입주 당일 시설 사진을 촬영해 중개사·임대인에게 전달하며, 입주일 포함 3일 내 하자 미통보 시 정상 인수로 본다.
+2. 퇴실 시 임차인은 입주 시 상태로 청소하며, 미청소 시 청소비 ${v('clean')}만원(정액)을 보증금에서 공제할 수 있다.
+3. 원상복구는 임차인의 고의·과실 훼손에 한하며, 통상 사용에 따른 노후·마모는 제외한다. 파손 수리비는 영수증 실비로 정산한다.
+4. 관리비·공과금은 퇴실일 기준 정산하며 미납분은 보증금에서 공제할 수 있다.
+5. 중도 퇴실 시 새 임차인 입주일까지의 월세·관리비와 중개보수는 퇴실 임차인이 부담한다.
+6. 위 내용은 본계약서 특약에 동일하게 기재하며, 동의 후 위 내용을 이유로 한 계약 해제는 동의한 자의 변심으로 본다.
+7. 위 외 추가 특약은 본계약 시 협의한다.`}
+function BODY(){const inc=S.inc.join(', ')||'없음';
+let t=`■ 물건: ${v('addr')} (${S.type})
+■ 보증금 ${v('dep')}만 / 월세 ${v('rent')}만
+■ 관리비 ${v('mfee')}만 (${inc})
+■ 입주(잔금)일: ${fd($('mdate').value)}
+■ 계약기간: ${per()} (~${endDate()})
+■ 본계약: ${fd($('cdate').value)} ${$('ctime').value}
+■ 가계약금: ${v('down')}만원`;
+if($('opt').value)t+=`\n■ 옵션/수리: ${$('opt').value}`;
+t+=`\n\n[가계약 조건]
+- 가계약금은 해약금 기준이며, 본계약 체결 시 계약금에서 공제한다.
+- 본계약 전 해제 시 임차인은 가계약금을 포기, 임대인은 가계약금의 2배를 반환한다.
+- 본 가계약은 본계약 체결 시까지 유효하며, 문자 회신 동의로 서면을 갈음한다.`;
+if($('o_fee').checked)t+=`\n\n[중개보수] 중개보수는 본계약 체결 시 법정 한도 내에서 각 당사자가 지급한다. 가계약 성립 후 당사자 일방의 사정으로 계약이 해제되어도 중개행위가 완료된 만큼 그 당사자가 중개보수 상당액을 부담한다.`;
+if($('o_liab').checked)t+=`\n\n[입금·책임] 가계약금은 임대인 본인 명의 계좌로 임차인이 예금주를 직접 확인 후 송금한다. 당사자 일방의 변심·해제·약정 불이행, 확인하지 않고 송금한 데 따른 손해는 해당 당사자 책임이며 중개사는 이를 보증하지 않는다.`;
+if($('o_cond').checked)t+=`\n\n[현 상태] 현 시설 상태 기준이며, 등기부·건축물대장은 당사자가 확인한 것으로 한다.`;
+if($('o_std').checked)t+=`\n\n[본계약 표준특약 사전동의]\n`+STD();
+return t}
+function msgs(){const L=$('lname').value,T=$('tname').value,B=BODY();
+const acct=$('acct').value?`\n\n▶ 입금 계좌: ${$('acct').value} (예금주 ${$('holder').value||'○○○'})\n입금 후 입금자명을 알려주세요.`:'\n\n입금 계좌는 임대인 확인 후 별도 안내드립니다.';
+return{
+1:{to:$('lphone').value,t:`[가계약 확인] ${L?L+' ':''}임대인님\n아래 조건으로 진행 맞으십니까?\n\n${B}\n\n동의하시면 "동의합니다" 회신 후,\n①예금주 ②은행·계좌번호를 보내주세요.\n(등기부상 소유자 본인 명의 계좌)`+sig()},
+2:{to:$('tphone').value,t:`[가계약 안내] ${T?T+'님':''}\n\n${B}\n\n동의하시면 "동의합니다" 회신 주세요.${acct}\n(입금 전 예금주를 꼭 확인해 주세요)`+sig()},
+3:{to:$('tphone').value,t:`[가계약 입금 확인]\n${v('addr')} 가계약금 ${v('down')}만원 확인했습니다.\n본계약: ${fd($('cdate').value)} ${$('ctime').value}\n준비물: 신분증, 도장\n잔금·입주: ${fd($('mdate').value)}`+sig()},
+4:{to:$('lphone').value,t:`[가계약 입금 확인]\n${v('addr')} 가계약금 ${v('down')}만원 입금되었습니다.\n본계약: ${fd($('cdate').value)} ${$('ctime').value}\n준비물: 신분증, 도장, 통장사본\n잔금·입주: ${fd($('mdate').value)}`+sig()}}}
+function refresh(){const m=msgs();
+[1,2,3,4].forEach(i=>{$('pv'+i).textContent=m[i].t;$('to'+i).textContent='받는 번호: '+(m[i].to||'(번호 미입력)')});
+$('w2').classList.toggle('hide',!!(S.k_agree&&S.k_owner)||cur!=2)}
+// nav
+const names=['입력','임대인','임차인','입금후'];let cur=+(LS.g('g2_cur')||0);
+function tabs(){$('tabs').innerHTML='';names.forEach((n,i)=>{const b=document.createElement('button');b.textContent=(i+1)+' '+n;b.className=(i==cur?'on ':'')+((i==1&&S.k_agree&&S.k_owner)||(i==2&&S.k_paid)?'done':'');b.onclick=()=>go(i);$('tabs').appendChild(b)})}
+function go(i){if(i<0||i>3)return;cur=i;LS.s('g2_cur',i);save();[0,1,2,3].forEach(j=>$('s'+j).classList.toggle('hide',j!=i));
+ $('back').style.display=i?'':'none';
+ $('main').textContent=['다음: 임대인 문자 →','📨 임대인에게 문자 보내기','📨 임차인에게 문자 보내기','다음으로'][i];
+ if(i==3)$('main').style.display='none';else $('main').style.display='';
+ if(i==3)$('back').style.flex='1';
+ refresh();tabs();scrollTo(0,0)}
+function mainAct(){if(cur==0)return go(1);if(cur==1){sendTo('pv1','1');return}if(cur==2){sendTo('pv2','2');return}}
+function sendTo(_,k){const m=msgs()[k];const ios=/iPhone|iPad/.test(navigator.userAgent);
+ const num=(m.to||'').replace(/[^0-9+]/g,'');location.href='sms:'+num+(ios?'&':'?')+'body='+encodeURIComponent(m.t);
+ setTimeout(()=>{if(cur<2&&k<=2)go(cur+0)},0)}
+function copyTxt(id){const t=$(id).textContent;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>alert('복사됨')).catch(()=>{const r=document.createRange();r.selectNode($(id));getSelection().removeAllRanges();getSelection().addRange(r);alert('길게 눌러 복사하세요')})}
+function newCase(){if(confirm('입력을 모두 지우고 새로 시작할까요?')){LS.s('g2_S','{}');LS.s('g2_cur',0);location.reload()}}
+paint();go(cur);
+</script></body></html>
