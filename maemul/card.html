@@ -158,7 +158,7 @@ function loadAssets(){ return ASSETS || (ASSETS = (async () => {
     let ids = [];
     if(fo){ try { const m = await (await fetch(BASE + "photos.json?" + Date.now())).json(); const en = m[fo] || []; ids = Array.isArray(en) ? en : (en.ids || []); EXT = Array.isArray(en) ? true : (en.ext !== false); } catch(e){} }
     if(!ids.length) why = fo ? "이 매물 사진 폴더가 아직 공개 안 됨" : "시트에 사진 폴더 링크 없음";
-    try { photos = await Promise.all(ids.slice(0,3).map(photo)); } catch(e){ photos = []; why = "사진 못 받음(" + e.message + ")"; }
+    try { photos = await Promise.all(ids.slice(0,3).map(id => photo(id))); } catch(e){ photos = []; why = "사진 못 받음(" + e.message + ")"; }
   }
   let sat = null;
   try { const fo2 = (String(V.photo||"").match(/folders\/([\w-]+)/) || [])[1]; if(fo2){ const sm = await (await fetch(BASE + "sats.json?" + Date.now())).json(); if(sm[fo2]) sat = await photo(sm[fo2], 1201); }
