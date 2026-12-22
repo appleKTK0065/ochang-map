@@ -394,6 +394,17 @@ function start(){
     document.querySelectorAll('#fpanel .chip').forEach(b=>b.setAttribute('aria-pressed','false')); applyFilter(); };
 
   // ---- 상세 창 (빨간 점을 누르거나 마우스를 올리면) — 필터에 걸린 호수만 ----
+  // ---- 담은 건물: 점을 누르면 담김. 담기면 담은 건물만 지도에 보임 ----
+  const cart=new Map();
+  (function(){ const st=document.createElement('style'); st.textContent='#cartBox{position:fixed;left:10px;top:92px;z-index:30;width:236px;max-height:55vh;overflow:auto;background:#fff;border:2px solid #e02020;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.3);font-size:12.5px;line-height:1.4;color:#172126}#cartBox[hidden]{display:none}#cartBox .ch{display:flex;align-items:center;gap:6px;padding:7px 9px;background:#e02020;color:#fff;font-weight:800;position:sticky;top:0}#cartBox .ch .sp{flex:1}#cartBox .ch button{border:none;background:rgba(255,255,255,.25);color:#fff;border-radius:5px;padding:2px 6px;cursor:pointer;font-size:11.5px}#cartBox .ci{padding:7px 9px;border-top:1px solid #eee}#cartBox .ci .t{display:flex;gap:4px;align-items:center}#cartBox .ci .t button.nm{flex:1;text-align:left;border:none;background:none;font-weight:800;font-size:13px;cursor:pointer;padding:0;color:#172126}#cartBox .ci .t button.x{border:none;background:none;cursor:pointer;color:#888;font-size:14px}#cartBox .ci .a{color:#5a6a72;font-size:11.5px}#cartBox .ci ul{margin:3px 0 0;padding:0;list-style:none}#cartBox .ci li{font-size:12px}body.cartOn .rm,body.cartOn .zd{display:none!important}'; document.head.appendChild(st);
+    const bx=document.createElement('div'); bx.id='cartBox'; bx.hidden=true; document.body.appendChild(bx);
+    bx.onclick=e=>{ const x=e.target.closest('[data-x]'), n=e.target.closest('[data-n]'), c=e.target.closest('[data-clr]');
+      if(x){ cart.delete(x.dataset.x); cartChanged(); } else if(c){ cart.clear(); cartChanged(); }
+      else if(n){ const g=cart.get(n.dataset.n); if(g&&g.pos){ map.setLevel(Math.min(map.getLevel(),3)); open(g,false,false); } } }; })();
+  function cartRender(){ const bx=$('cartBox'); if(!bx)return; document.body.classList.toggle('cartOn',cart.size>0); bx.hidden=!cart.size; if(!cart.size){ bx.innerHTML=''; return; }
+    bx.innerHTML='<div class="ch">🛒 담은 건물 '+cart.size+'<span class="sp"></span><button type="button" data-clr="1">모두 비우기</button></div>'+[...cart.values()].map(g=>'<div class="ci"><div class="t"><button type="button" class="nm" data-n="'+esc(g.addr)+'">'+esc(villasOf(g)||g.rows[0].j||g.addr)+'</button><button type="button" class="x" data-x="'+esc(g.addr)+'" title="빼기" aria-label="빼기">✕</button></div><div class="a">'+esc(shortAddr(g.addr))+'</div><ul>'+(g.vis.length?g.vis.map(r=>'<li><b>'+esc(r.u?r.u+'호':'-')+'</b> '+esc([r.t?r.t+'룸':'',r.l].filter(Boolean).join(' '))+' · '+fmt(r.d)+'/'+fmt(r.r)+'</li>').join(''):'<li>필터에 맞는 호실 없음</li>')+'</ul></div>').join(''); }
+  function cartChanged(){ cartRender(); paintPins(); }
+  function cartAdd(g){ if(cart.has(g.addr))return; cart.set(g.addr,g); cartChanged(); }
   let info=null, active=null, pinsOn=true, sticky=null, hoverT=null; const leaveSoon=g=>{ clearTimeout(hoverT); hoverT=setTimeout(()=>{ if(active===g&&sticky!==g)closeInfo(); },350); }; // 상세창이 깜빡이지 않게: 커서가 점·상세창 어디에도 없을 때만 0.35초 뒤 닫음
   // sticky: 클릭·목록으로 연 창 (마우스를 내려도 유지)
   // 상세 창 한 줄: 호수 · 방종류 · 보증금/월세 · 입주일 (관리비는 뺌)
@@ -405,7 +416,7 @@ function start(){
   const shortAddr=a=>String(a||'').replace(/^.*오창읍\s*/,'')||a;
   function closeInfo(){ if(info){ info.setMap(null); info=null; } if(active&&active.el)active.el.classList.remove('on'); active=null; document.querySelectorAll('.grp.on').forEach(b=>b.classList.remove('on')); }
   function open(g,noPan,stay){
-    if(!g.pos||!g.vis.length)return; if(window.__uniOpen&&window.__uniOpen({g:g,noPan:noPan,stay:stay}))return; if(g.mi&&g.mi.mg===g&&g.el&&g.el.classList.contains('ov')&&window.__rmBoth)return window.__rmBoth(g,g.mi,noPan,stay); closeInfo(); active=g; sticky=noPan?null:g; if(g.el)g.el.classList.add('on');
+    if(!g.pos||!g.vis.length)return; if(!noPan)cartAdd(g); if(window.__uniOpen&&window.__uniOpen({g:g,noPan:noPan,stay:stay}))return; if(g.mi&&g.mi.mg===g&&g.el&&g.el.classList.contains('ov')&&window.__rmBoth)return window.__rmBoth(g,g.mi,noPan,stay); closeInfo(); active=g; sticky=noPan?null:g; if(g.el)g.el.classList.add('on');
     document.querySelectorAll('.grp').forEach(b=>b.classList.toggle('on',b.dataset.a===g.addr));
     const el=document.createElement('div'); el.className='info';
     el.innerHTML=`<h3><span>${esc(villasOf(g)||g.rows[0].j||'')}</span><button type="button" aria-label="닫기">✕</button></h3>
@@ -422,6 +433,7 @@ function start(){
   function renderList(){
     const list=shown(), miss=G.filter(g=>g.done&&!g.pos).length, nRooms=list.reduce((a,g)=>a+g.vis.length,0);
     const qs=($('sq')?$('sq').value:'').toLowerCase().split(/\s+/).filter(Boolean), view=qs.length?list.filter(g=>{ const h=((villasOf(g)||'')+' '+g.addr+' '+g.vis.map(r=>(r.u||'')+'호 '+(r.u||'')).join(' ')).toLowerCase().replace(/\s+/g,''); return qs.every(t=>h.includes(t)); }):list;
+    cartRender();
     $('sideHead').textContent=`지번 목록 · ${qs.length?view.length+' / ':''}${list.length}곳${miss?` (위치 못 찾음 ${miss})`:''}`;
     $('fSum').innerHTML=G.length?`공실 <b>${nRooms}</b>건 · 지번 <b>${list.length}</b>곳${activeCount()?' (필터 적용)':''}`:'';
     $('fRes').innerHTML=`조건에 맞는 공실 <b>${nRooms}</b>건 · 지번 ${list.length}곳`;
@@ -437,7 +449,7 @@ function start(){
     if(g&&g.pos){ if(!pinsOn)setPins(true,false); map.setLevel(Math.min(map.getLevel(),3)); open(g); } };
 
   // ---- 빨간 점 보이기: 매물보기가 켜져 있고, 필터에 걸린 호수가 있는 지번만 ----
-  function paintPins(){ G.forEach(g=>{ if(!g.ov)return; const on=pinsOn&&g.vis.length>0; g.ov.setMap(on?map:null); if(g.el){ const sa=g.vis.some(r=>r.sa), ph=!sa&&g.vis.some(r=>r.ph); g.el.classList.toggle('sa',sa); g.el.classList.toggle('ph',ph); }
+  function paintPins(){ G.forEach(g=>{ if(!g.ov)return; const on=pinsOn&&g.vis.length>0&&(!cart.size||cart.has(g.addr)); g.ov.setMap(on?map:null); if(g.el){ const sa=g.vis.some(r=>r.sa), ph=!sa&&g.vis.some(r=>r.ph); g.el.classList.toggle('sa',sa); g.el.classList.toggle('ph',ph); }
     const n=g.el&&g.el.querySelector('.n'); if(n){ n.textContent=g.vis.length; n.hidden=g.vis.length<2; } }); if(window.__rmMerge)window.__rmMerge(); }
   function fitAll(){ const pts=shown().filter(g=>g.pos); if(!pts.length)return; const bd=new K.LatLngBounds(); pts.forEach(g=>bd.extend(new K.LatLng(g.pos.lat,g.pos.lng))); map.setBounds(bd,60,60,60,60); if(pts.length===1)map.setLevel(3); }
   let fitT;
