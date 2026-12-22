@@ -119,7 +119,7 @@ button,input{font:inherit;color:inherit}
 #cart .ca{font-size:12px;color:#5a6a72}
 #cart .cr{font-size:12.5px;font-variant-numeric:tabular-nums;margin-top:2px}
 #map.cartmode .pin:not(.incart),#map.cartmode .rm,#map.cartmode .zd{display:none!important}
-@media (max-width:700px){#cart{left:56px;top:8px;width:min(250px,calc(100% - 68px));max-height:44%}}
+@media (max-width:760px){#cart{left:8px;right:8px;top:auto;bottom:8px;width:auto;max-height:38%;z-index:60}#cart .cx{width:34px;height:34px;font-size:16px}#cart .ch button{padding:6px 10px}#cart .cn{font-size:15px;padding:4px 0}}
 /* 점 옆 숫자 배지 숨김 */
 .pin .n,.pin .gn,.rm .rn{display:none!important}
 /* 겹침 팝업: 왼쪽 내 시트 / 오른쪽 다른 부동산 광고 */
@@ -426,7 +426,7 @@ function start(){
   const shortAddr=a=>String(a||'').replace(/^.*오창읍\s*/,'')||a;
   function closeInfo(){ if(info){ info.setMap(null); info=null; } if(active&&active.el)active.el.classList.remove('on'); active=null; document.querySelectorAll('.grp.on').forEach(b=>b.classList.remove('on')); }
   function open(g,noPan,stay){
-    if(!g.pos||!g.vis.length)return; if(window.__uniOpen&&window.__uniOpen({g:g,noPan:noPan,stay:stay}))return; if(g.mi&&g.mi.mg===g&&g.el&&g.el.classList.contains('ov')&&window.__rmBoth)return window.__rmBoth(g,g.mi,noPan,stay); closeInfo(); active=g; sticky=noPan?null:g; if(g.el)g.el.classList.add('on');
+    if(!g.pos||!g.vis.length)return; if(!noPan&&typeof cartAdd==='function'&&typeof cart!=='undefined')cartAdd(g); if(window.__uniOpen&&window.__uniOpen({g:g,noPan:noPan,stay:stay}))return; if(g.mi&&g.mi.mg===g&&g.el&&g.el.classList.contains('ov')&&window.__rmBoth)return window.__rmBoth(g,g.mi,noPan,stay); closeInfo(); active=g; sticky=noPan?null:g; if(g.el)g.el.classList.add('on');
     document.querySelectorAll('.grp').forEach(b=>b.classList.toggle('on',b.dataset.a===g.addr));
     const el=document.createElement('div'); el.className='info';
     el.innerHTML=`<h3><span>${esc(villasOf(g)||g.rows[0].j||'')}</span><button type="button" aria-label="닫기">✕</button></h3>
