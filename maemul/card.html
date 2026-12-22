@@ -32,7 +32,7 @@ let V = {}; try { V = JSON.parse(Q.get("v") || "{}"); } catch(e) {}
 const NOPHOTO = Q.has("nophoto");
 addEventListener("hashchange", () => location.reload());
 
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc = s => String(s ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const E = s => esc((s === undefined || s === null || s === "") ? "-" : s);
 const CIRC = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫";
 function money(x){ x = parseFloat(String(x ?? "").replace(/,/g,"")); if(!(x>0)) return ""; if(x>1e7) x/=10000;
