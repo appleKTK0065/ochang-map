@@ -118,7 +118,7 @@ ${bottom}
 }
 
 const toDataURL = b => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
-async function photo(id){ const r = await fetch(`https://lh3.googleusercontent.com/d/${id}=w1200`, {credentials:"omit"}); if(!r.ok) throw new Error("사진 " + r.status); return toDataURL(await r.blob()); }
+async function photo(id, w = 1200){ const r = await fetch(`https://lh3.googleusercontent.com/d/${id}=w${w}`, {credentials:"omit"}); if(!r.ok) throw new Error("사진 " + r.status); return toDataURL(await r.blob()); }
 async function fitSat(u, bw, bh){ const i = new Image(); i.src = u; await i.decode(); const w = i.naturalWidth, h = i.naturalHeight;
   if(Math.min(bw/h, bh/w) <= Math.min(bw/w, bh/h) * 1.02) return u;
   const c = document.createElement("canvas"); c.width = h; c.height = w; const x = c.getContext("2d"); x.translate(h, 0); x.rotate(Math.PI/2); x.drawImage(i, 0, 0);
@@ -161,7 +161,7 @@ function loadAssets(){ return ASSETS || (ASSETS = (async () => {
     try { photos = await Promise.all(ids.slice(0,3).map(photo)); } catch(e){ photos = []; why = "사진 못 받음(" + e.message + ")"; }
   }
   let sat = null;
-  try { const fo2 = (String(V.photo||"").match(/folders\/([\w-]+)/) || [])[1]; if(fo2){ const sm = await (await fetch(BASE + "sats.json?" + Date.now())).json(); if(sm[fo2]) sat = await photo(sm[fo2]); }
+  try { const fo2 = (String(V.photo||"").match(/folders\/([\w-]+)/) || [])[1]; if(fo2){ const sm = await (await fetch(BASE + "sats.json?" + Date.now())).json(); if(sm[fo2]) sat = await photo(sm[fo2], 1201); }
     if(sat) sat = await fitSat(sat, EXT ? (photos.length ? 255 : 710) : 440, EXT ? (photos.length ? 305 : 380) : 345); } catch(e){ sat = null; }
   const fcss = await loadFonts();
   return {photos, sat, fcss, EXT};
