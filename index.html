@@ -105,6 +105,10 @@ button,input{font:inherit;color:inherit}
 .main{position:relative}
 #cart{position:absolute;z-index:12;left:12px;top:210px;width:262px;max-height:calc(100% - 230px);display:flex;flex-direction:column;background:#fff;color:#172126;border:2px solid #e0182d;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.35);overflow:hidden;font-size:13px;line-height:1.4}
 #cart[hidden]{display:none}
+/* 광고는 올렸는데 사진이 없는 호실이 있는 건물: 점 오른쪽 아래 주황 스티커 */
+.pin.np::after{content:"";position:absolute;left:calc(50% + 3px);top:5px;width:15px;height:15px;border-radius:50%;background:#f28a00 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M3 8h4l2-3h6l2 3h4v11H3z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3Cpath d='M3 21L21 3'/%3E%3C/svg%3E") center/9px 9px no-repeat;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35);z-index:4;pointer-events:none}
+em.nph{font-style:normal;display:inline-block;margin-left:4px;padding:0 5px;border-radius:4px;background:#f28a00;color:#fff;font-size:10.5px;font-weight:800;line-height:1.5}
+#tCart{display:inline-flex;align-items:center;gap:4px}
 #cart .ch{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#cart .ch .gp{color:#b42335;letter-spacing:-2px;font-weight:800}#cart .ch b{flex:1}#cart .ch .mb{min-width:32px;height:28px;font-size:15px;padding:0 6px;line-height:1}#cart.min .cl,#cart.min .ch [data-c=clr]{display:none}#tCart b{display:inline-grid;place-items:center;min-width:20px;height:18px;padding:0 5px;border-radius:999px;background:#e0182d;color:#fff;font-size:12px}#cart.min{width:auto!important;max-width:200px}#cart.dragging .ch{cursor:grabbing}
 #cart .ch{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px;background:#fdecee;border-bottom:1px solid #f1c3c9;flex:none}
 #cart .ch b{font-size:13px;color:#b42335}
@@ -245,7 +249,7 @@ button,input{font:inherit;color:inherit}
   <button type="button" class="tg" id="tPins" aria-pressed="true" title="눌러서 매물 빨간 점을 모두 보이기 / 숨기기"><i aria-hidden="true"></i>내매물</button>
   <button type="button" class="tg rmb" id="tRooms" aria-pressed="false" title="네이버 부동산 진천·음성 원룸·투룸·다가구 매물(공실)을 초록 점으로 표시"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>네이버 <b id="rmN" title="지금 지도 화면 안에 보이는 공실 수">0</b></button>
   <div class="rdd" id="rMode" role="group" aria-label="거래종류"><button type="button" class="rtog" id="rTog" aria-haspopup="true" aria-expanded="false">거래종류 · <span id="rTogV">월세</span> ▾</button><div class="rmenu" id="rMenu" hidden><button type="button" data-m="rent" aria-pressed="true"><i class="ck"></i>월세</button><button type="button" data-m="sale" aria-pressed="false"><i class="ck"></i>매매</button><button type="button" data-m="jeon" aria-pressed="false"><i class="ck"></i>전세</button></div></div>
-  <button type="button" class="tg" id="tCart" aria-pressed="false" title="장바구니 켜기 / 끄기 (담은 건물은 꺼도 남아 있습니다)">장바구니 <b id="cartN">0</b></button>
+  <button type="button" class="tg" id="tCart" aria-pressed="false" title="장바구니 켜기 / 끄기 (담은 건물은 꺼도 남아 있습니다)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12.2a1 1 0 0 0 1 .8h8.9a1 1 0 0 0 1-.8L20 7H6"/></svg> 장바구니 <b id="cartN">0</b></button>
   <button type="button" class="tg" id="tGps" aria-pressed="false" title="내 위치를 지도에 표시">📍 내위치</button>
   <div class="seg" role="group" aria-label="지도 종류">
     <button type="button" id="tSky" aria-pressed="true" title="위성사진 켜기/끄기">위성</button><button type="button" id="tCad" aria-pressed="false" title="지적편집도 켜기/끄기">지적</button>
@@ -263,6 +267,7 @@ button,input{font:inherit;color:inherit}
   <div class="fl">월세 (만원)</div>
   <div class="rng"><input type="number" id="fRentMin" min="0" step="5" placeholder="최소" aria-label="월세 최소"><span>~</span><input type="number" id="fRentMax" min="0" step="5" placeholder="최대" aria-label="월세 최대"></div>
   <label class="chk"><input type="checkbox" id="fNow"> 즉시 입주만</label>
+  <label class="chk"><input type="checkbox" id="fNp"> 사진 없는 광고 매물만</label>
   <p class="fres" id="fRes"></p>
 </div>
 <div class="main" id="main">
@@ -386,7 +391,7 @@ function start(){
     return null; }
 
   // ---- 필터: 매물(호수) 단위로 거르고, 남은 호수가 있는 지번만 빨간 점으로 표시 ----
-  const F={q:'',sec:new Set(),type:new Set(),lay:new Set(),depMin:'',depMax:'',rentMin:'',rentMax:'',now:false};
+  const F={q:'',sec:new Set(),type:new Set(),lay:new Set(),depMin:'',depMax:'',rentMin:'',rentMax:'',now:false,np:false};
   const num=v=>{ if(v===''||v==null)return null; const n=+v; return isFinite(n)?n:null; };
   function inRange(v,lo,hi){ lo=num(lo); hi=num(hi); if(lo==null&&hi==null)return true; if(v==null||v==='')return false; return !(lo!=null&&v<lo)&&!(hi!=null&&v>hi); }
   function rowPass(r){
@@ -396,9 +401,10 @@ function start(){
     if(!inRange(r.d,F.depMin,F.depMax))return false;
     if(!inRange(r.r,F.rentMin,F.rentMax))return false;
     if(F.now&&r.m!=='즉시')return false;
+    if(F.np&&!(r.sa&&!r.ph))return false;
     if(F.q){ const h=[r.a,r.v,r.j,r.u].join(' ').toLowerCase().replace(/\s+/g,''); if(!F.q.split(/\s+/).every(t=>h.includes(t.replace(/\s+/g,''))))return false; }
     return true; }
-  const activeCount=()=>F.sec.size+F.type.size+F.lay.size+(F.depMin!==''||F.depMax!==''?1:0)+(F.rentMin!==''||F.rentMax!==''?1:0)+(F.now?1:0)+(F.q?1:0);
+  const activeCount=()=>F.sec.size+F.type.size+F.lay.size+(F.depMin!==''||F.depMax!==''?1:0)+(F.rentMin!==''||F.rentMax!==''?1:0)+(F.now?1:0)+(F.np?1:0)+(F.q?1:0);
   function chips(el,key,label){ const m=new Map(); rows.forEach(r=>{ const v=r[key]||'(없음)'; m.set(v,(m.get(v)||0)+1); });
     const vals=[...m.keys()].sort((a,b)=>String(a).localeCompare(String(b),'ko',{numeric:true}));
     el.innerHTML=vals.length?vals.map(v=>`<button type="button" class="chip" data-v="${esc(v)}" aria-pressed="false">${esc(label?label(v):v)}<small>${m.get(v)}</small></button>`).join(''):'<span class="fres">없음</span>';
@@ -408,12 +414,13 @@ function start(){
   [['fDepMin','depMin'],['fDepMax','depMax'],['fRentMin','rentMin'],['fRentMax','rentMax']].forEach(([id,k])=>$(id).addEventListener('input',e=>{ F[k]=e.target.value; applyFilter(); }));
   $('fq').addEventListener('input',e=>{ F.q=e.target.value.trim().toLowerCase(); applyFilter(); });
   $('fNow').addEventListener('change',e=>{ F.now=e.target.checked; applyFilter(); });
+  $('fNp').addEventListener('change',e=>{ F.np=e.target.checked; applyFilter(); });
   function setPanel(o){ $('fpanel').hidden=!o; $('fBtn').setAttribute('aria-expanded',o); }
   $('fBtn').onclick=()=>setPanel($('fpanel').hidden);
   $('fClose').onclick=()=>setPanel(false);
   document.addEventListener('keydown',e=>{ if(e.key==='Escape')setPanel(false); });
-  $('fReset').onclick=()=>{ F.q=''; F.sec.clear(); F.type.clear(); F.lay.clear(); F.depMin=F.depMax=F.rentMin=F.rentMax=''; F.now=false;
-    ['fq','fDepMin','fDepMax','fRentMin','fRentMax'].forEach(id=>$(id).value=''); $('fNow').checked=false;
+  $('fReset').onclick=()=>{ F.q=''; F.sec.clear(); F.type.clear(); F.lay.clear(); F.depMin=F.depMax=F.rentMin=F.rentMax=''; F.now=false; F.np=false;
+    ['fq','fDepMin','fDepMax','fRentMin','fRentMax'].forEach(id=>$(id).value=''); $('fNow').checked=false; $('fNp').checked=false;
     document.querySelectorAll('#fpanel .chip').forEach(b=>b.setAttribute('aria-pressed','false')); applyFilter(); };
 
   // ---- 상세 창 (빨간 점을 누르거나 마우스를 올리면) — 필터에 걸린 호수만 ----
@@ -421,7 +428,7 @@ function start(){
   // sticky: 클릭·목록으로 연 창 (마우스를 내려도 유지)
   // 상세 창 한 줄: 호수 · 방종류 · 보증금/월세 · 입주일 (관리비는 뺌)
   // 호수 줄 아래에: 현관·방 비밀번호, 메모 (매물장에서 넘어온 값이 있을 때만)
-  function roomsHtml(g){ return g.vis.map(r=>`<li><b>${esc(r.u?r.u+'호':'-')}</b><span>${esc([r.t?r.t+'룸':'',r.l].filter(Boolean).join(' '))} · ${fmt(r.d)}/${fmt(r.r)}${r.m?` · 입주 ${esc(r.m)}`:''}${
+  function roomsHtml(g){ return g.vis.map(r=>`<li><b>${esc(r.u?r.u+'호':'-')}</b><span>${esc([r.t?r.t+'룸':'',r.l].filter(Boolean).join(' '))} · ${fmt(r.d)}/${fmt(r.r)}${r.m?` · 입주 ${esc(r.m)}`:''}${r.sa&&!r.ph?' <em class="nph">광고 올림 · 사진 없음</em>':''}${
       (r.dr||r.rm)?`<small>🔑 ${[r.dr?'현관 '+esc(r.dr):'',r.rm?'방 '+esc(r.rm):''].filter(Boolean).join(' · ')}</small>`:''}${
       r.n?`<small class="memo">📝 ${esc(r.n)}</small>`:''}</span></li>`).join(''); }
   // "충청북도 청주시 청원구 오창읍 양청리 701-3" → "양청리 701-3"
@@ -460,7 +467,7 @@ function start(){
     if(g&&g.pos){ if(!pinsOn)setPins(true,false); map.setLevel(Math.min(map.getLevel(),3)); open(g); } };
 
   // ---- 빨간 점 보이기: 매물보기가 켜져 있고, 필터에 걸린 호수가 있는 지번만 ----
-  function paintPins(){ G.forEach(g=>{ if(!g.ov)return; const on=pinsOn&&g.vis.length>0; g.ov.setMap(on?map:null); if(g.el){ const sa=g.vis.some(r=>r.sa), ph=!sa&&g.vis.some(r=>r.ph); g.el.classList.toggle('sa',sa); g.el.classList.toggle('ph',ph); }
+  function paintPins(){ G.forEach(g=>{ if(!g.ov)return; const on=pinsOn&&g.vis.length>0; g.ov.setMap(on?map:null); if(g.el){ const sa=g.vis.some(r=>r.sa), ph=!sa&&g.vis.some(r=>r.ph); g.el.classList.toggle('sa',sa); g.el.classList.toggle('ph',ph); g.el.classList.toggle('np',g.vis.some(r=>r.sa&&!r.ph)); }
     const n=g.el&&g.el.querySelector('.n'); if(n){ n.textContent=g.vis.length; n.hidden=g.vis.length<2; } }); if(window.__rmMerge)window.__rmMerge(); }
   function fitAll(){ const pts=shown().filter(g=>g.pos); if(!pts.length)return; const bd=new K.LatLngBounds(); pts.forEach(g=>bd.extend(new K.LatLng(g.pos.lat,g.pos.lng))); map.setBounds(bd,60,60,60,60); if(pts.length===1)map.setLevel(3); }
   let fitT;
@@ -619,7 +626,7 @@ function start(){
     const nr=list.reduce((a,g)=>a+g.vis.length,0);
     box.classList.remove('min'); box.innerHTML='<div class="ch"><span class="gp" aria-hidden="true">\u22EE\u22EE</span><b>장바구니 '+list.length+'곳'+(on?' · 공실 '+nr+'건':'')+'</b><button type="button" data-c="clr">비우기</button></div><div class="cl">'
       +(on?list.map(g=>'<div class="ci" data-a="'+esc(g.addr)+'"><div class="ct"><button type="button" class="cn" data-c="go">'+esc(villasOf(g)||g.addr)+'</button><button type="button" class="cx" data-c="rm" aria-label="빼기" title="빼기">\u2715</button></div><div class="ca">'+esc(shortAddr(g.addr))+'</div><div class="cr">'
-        +g.vis.map(r=>esc(r.u?r.u+'호':'-')+' '+esc(r.t?r.t+'룸':'')+' '+fmt(r.d)+'/'+fmt(r.r)).join('<br>')+'</div></div>').join(''):'<div class="ci ca">비어 있습니다. 지도에서 빨간 점을 누르면 담깁니다.</div>')+'</div>';
+        +g.vis.map(r=>esc(r.u?r.u+'호':'-')+' '+esc(r.t?r.t+'룸':'')+' '+fmt(r.d)+'/'+fmt(r.r)+(r.sa&&!r.ph?' <em class="nph">사진 없음</em>':'')).join('<br>')+'</div></div>').join(''):'<div class="ci ca">비어 있습니다. 지도에서 빨간 점을 누르면 담깁니다.</div>')+'</div>';
   }
   $('tCart').onclick=()=>{ cartOpen=!cartOpen; renderCart(); cartClamp(); };
   function cartAdd(g){ if(cart.has(g))return; cart.add(g); cartSave(); renderCart(); }
