@@ -111,7 +111,6 @@ button,input{font:inherit;color:inherit}
 @keyframes npTwinkle{0%,100%{opacity:0;transform:scale(.3) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
 .pin.np::after{animation:npGlow 1.1s ease-in-out infinite}
 .pin.np::before{content:"";position:absolute;left:calc(50% + 18px);top:-6px;width:14px;height:14px;z-index:5;pointer-events:none;background:#fff3a0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 2px #f28a00);animation:npTwinkle 1.1s ease-in-out infinite .3s}
-@media (prefers-reduced-motion:reduce){.pin.np::after,.pin.np::before{animation:none}.pin.np::before{display:none}}
 em.nph{font-style:normal;display:inline-block;margin-left:4px;padding:0 5px;border-radius:4px;background:#f28a00;color:#fff;font-size:10.5px;font-weight:800;line-height:1.5}
 #tCart{display:inline-flex;align-items:center;gap:4px}
 #cart .ch{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}#cart .ch .gp{color:#b42335;letter-spacing:-2px;font-weight:800}#cart .ch b{flex:1}#cart .ch .mb{min-width:32px;height:28px;font-size:15px;padding:0 6px;line-height:1}#cart.min .cl,#cart.min .ch [data-c=clr]{display:none}#tCart b{display:inline-grid;place-items:center;min-width:20px;height:18px;padding:0 5px;border-radius:999px;background:#e0182d;color:#fff;font-size:12px}#cart.min{width:auto!important;max-width:200px}#cart.dragging .ch{cursor:grabbing}
