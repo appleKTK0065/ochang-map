@@ -305,7 +305,7 @@ function edButtons(){
 // 사진 고르기 창: PC 저장 서버가 연 새 창(① 이 매물 폴더 ② 내 기기 ③ 구글 드라이브). 고르면 이 카드로 사진을 보내 줌
 function openPick(kind, slot, label){
   const fo = FO || SATKEY; if(!fo){ edSay("이 매물의 사진 폴더 링크가 없어 고를 수 없어요"); return; }
-  const w = window.open(`${EDAPI}/pick?fo=${encodeURIComponent(fo)}&kind=${kind}&slot=${slot}&label=${encodeURIComponent(label)}&origin=${encodeURIComponent(location.origin)}`, "cardpick", "width=760,height=860");
+  const w = window.open(`${EDAPI}/pick?fo=${encodeURIComponent(fo)}&kind=${kind}&slot=${slot}&label=${encodeURIComponent(label)}&sgg=${encodeURIComponent(V.sgg||"")}&emd=${encodeURIComponent(V.emd||"")}&jibun=${encodeURIComponent(V.jibun||"")}&origin=${encodeURIComponent(location.origin)}`, "cardpick", "width=760,height=860");
   edSay(w ? "고르기 창에서 사진을 고르세요 (창이 '연결할 수 없음'이면 저장 서버를 켜 주세요)" : "창을 열지 못했어요(팝업 차단). 팝업을 허용해 주세요"); }
 addEventListener("message", e => { if(e.origin !== EDAPI || !e.data || e.data.type !== "cardPick") return; const d = e.data;
   if(d.kind === "sat"){ EDS = {ref: d.ref, data: d.data, name: d.name}; redraw("위성도를 넣었어요. 마음에 들면 저장"); return; }
