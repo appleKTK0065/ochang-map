@@ -150,6 +150,20 @@ const msgEl = document.getElementById("msg"), outEl = document.getElementById("o
 const say = t => { msgEl.textContent = t; };
 // 사진·위성사진·글꼴은 한 번만 받아 두고, 지번 공개/비공개 두 가지 그림을 미리 만들어 둠 (누르면 바로 저장·공유)
 let ASSETS = null, why = "";
+// 가로세로 선택: 가로세로가 그려진 위성도가 있는 매물(sats_noline.json)만 묻는다. 네=가로세로 있는 위성도, 아니오=선 없는 위성도. 선택은 기억
+let NLID = null, SATMODE = "with", SATKEY = null;
+const CHOICE_API = "";
+async function getChoice(k){ try { if(CHOICE_API){ const r = await (await fetch(CHOICE_API + "?k=" + encodeURIComponent(k))).json(); if(r && r.v) return r.v; } } catch(e){}
+  try { return localStorage.getItem("gs_" + k) || ""; } catch(e){ return ""; } }
+async function setChoice(k, v){ try { localStorage.setItem("gs_" + k, v); } catch(e){}
+  try { if(CHOICE_API) await fetch(CHOICE_API + "?k=" + encodeURIComponent(k) + "&v=" + v); } catch(e){} }
+function askSize(satUrl){ return new Promise(res => { const o = document.createElement("div");
+  o.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:99;display:flex;align-items:center;justify-content:center;padding:12px";
+  o.innerHTML = `<div style="background:#fff;border-radius:12px;padding:14px;width:100%;max-width:460px;max-height:96vh;display:flex;flex-direction:column;align-items:center"><div style="font-size:20px;font-weight:700;margin-bottom:10px">가로세로가 적절한가요?</div><img src="${satUrl}" style="max-width:100%;max-height:58vh;object-fit:contain;border-radius:8px"><div style="display:flex;gap:10px;width:100%;margin-top:12px"><button id=gsY style="flex:1;font-size:20px;padding:14px;border-radius:10px;border:2px solid #2563eb;background:#2563eb;color:#fff">네</button><button id=gsN style="flex:1;font-size:20px;padding:14px;border-radius:10px;border:2px solid #2563eb;background:#fff;color:#2563eb">아니오</button></div></div>`;
+  document.body.appendChild(o); document.getElementById("gsY").onclick = () => { o.remove(); res("with"); }; document.getElementById("gsN").onclick = () => { o.remove(); res("without"); }; }); }
+function syncToggle(){ if(!NLID) return; if(!document.getElementById("tgcss")){ const s = document.createElement("style"); s.id = "tgcss"; s.textContent = "#bar button{white-space:nowrap;padding-left:10px;padding-right:10px}#bar{flex-wrap:wrap}"; document.head.appendChild(s); } let b = document.getElementById("tg"); if(!b){ b = document.createElement("button"); b.id = "tg"; document.getElementById("bar").insertBefore(b, document.getElementById("msg"));
+  b.onclick = async () => { await setChoice(SATKEY, SATMODE === "without" ? "with" : "without"); location.reload(); }; }
+  b.textContent = SATMODE === "without" ? "가로세로 넣기" : "가로세로 빼기"; }
 
 function loadAssets(){ return ASSETS || (ASSETS = (async () => {
   let photos = [], EXT = true;
@@ -161,7 +175,10 @@ function loadAssets(){ return ASSETS || (ASSETS = (async () => {
     try { photos = await Promise.all(ids.slice(0,3).map(id => photo(id))); } catch(e){ photos = []; why = "사진 못 받음(" + e.message + ")"; }
   }
   let sat = null;
-  try { const fo2 = (String(V.photo||"").match(/folders\/([\w-]+)/) || [])[1]; if(fo2){ const sm = await (await fetch(BASE + "sats.json?" + Date.now())).json(); if(sm[fo2]) sat = await photo(sm[fo2], 1201); }
+  try { const fo2 = (String(V.photo||"").match(/folders\/([\w-]+)/) || [])[1]; if(fo2){ const sm = await (await fetch(BASE + "sats.json?" + Date.now())).json(); if(sm[fo2]){ sat = await photo(sm[fo2], 1201);
+      SATKEY = fo2; try { const nm = await (await fetch(BASE + "sats_noline.json?" + Date.now())).json(); NLID = nm[fo2] || null; } catch(e){}
+      if(sat && NLID){ let ch = await getChoice(fo2); if(!ch){ ch = await askSize(sat); await setChoice(fo2, ch); }
+        SATMODE = ch; if(ch === "without"){ try { sat = await photo(NLID, 1201); } catch(e){ SATMODE = "with"; } } } } }
     if(sat) sat = await fitSat(sat, EXT ? (photos.length ? 255 : 710) : 440, EXT ? (photos.length ? 305 : 380) : 345); } catch(e){ sat = null; }
   const fcss = await loadFonts();
   return {photos, sat, fcss, EXT};
@@ -217,7 +234,7 @@ btnSh.onclick = () => { doShare().catch(e => say("공유하지 못했습니다")
 (async () => {
   if(!Object.keys(V).length){ say("시트에서 매물장 아이콘으로 열어 주세요"); return; }
   try {
-    const b = await blobFor("open"); showOut(b); btnSv.disabled = false; btnSh.disabled = false;
+    const b = await blobFor("open"); showOut(b); btnSv.disabled = false; btnSh.disabled = false; syncToggle();
 
     say(why ? why : "저장 또는 공유를 누르세요");
     blobFor("private");
