@@ -305,19 +305,21 @@ async function edSave(){
   else edSay("저장 못 함: " + (r.err || ""));
 }
 addEventListener("resize", () => hlShow(null));
-function edToggle(){   // 저장/공유 줄의 '사진 편집' 버튼: 눌러야 사진 제거 버튼이 나옴 (카드 그림·공유 그림에는 안 들어감)
+function edToggle(ready){   // 저장/공유 줄의 '사진 편집' 버튼: 눌러야 사진 제거 버튼이 나옴 (카드 그림·공유 그림에는 안 들어감)
   let b = document.getElementById("edt"); if(!b){ b = document.createElement("button"); b.id = "edt"; b.type = "button"; b.textContent = "사진 편집";
     document.getElementById("bar").insertBefore(b, document.getElementById("msg"));
     b.onclick = () => { const on = edEl.hidden; if(on){ edButtons(); } else { edEl.hidden = true; hlShow(null); } b.classList.toggle("on", on); }; }
-  if(EDIT && edEl.hidden){ edButtons(); b.classList.add("on"); } }
+  b.disabled = !ready; b.title = ready ? "" : "카드를 만드는 중";
+  if(ready && EDIT && edEl.hidden){ edButtons(); b.classList.add("on"); } }
 btnSv.onclick = () => { doSave().catch(e => say("저장하지 못했습니다")); };
 btnSh.onclick = () => { doShare().catch(e => say("공유하지 못했습니다")); };
 (async () => {
   if(!Object.keys(V).length){ say("시트에서 매물장 아이콘으로 열어 주세요"); return; }
+  try { edToggle(false); } catch(e){ console.error("사진 편집", e); }   // 버튼은 처음부터 보이고, 카드가 다 그려지면 눌림
   try {
     const b = await blobFor("open"); showOut(b); btnSv.disabled = false; btnSh.disabled = false;
     try { syncToggle(); } catch(e){ console.error("가로세로 버튼", e); }   // 가로세로 기능과 사진 편집은 서로 오류가 번지지 않게 따로
-    try { await new Promise(r => outEl.complete ? r() : outEl.onload = r); edToggle(); } catch(e){ console.error("사진 편집", e); }
+    try { await new Promise(r => outEl.complete ? r() : outEl.onload = r); edToggle(true); } catch(e){ console.error("사진 편집", e); }
 
     say(why ? why : "저장 또는 공유를 누르세요");
     blobFor("private");
