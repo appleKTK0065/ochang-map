@@ -19,6 +19,7 @@ body{font-family:'CardKR','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo
 #dlg button{min-height:44px;border-radius:9px;border:1px solid #3b6fe0;background:#fff;color:#2f62e0;font-size:16px;font-weight:800;cursor:pointer}
 #dlg button.x{border-color:#bbb;color:#555}
 #wrap{position:relative}
+#bar button#edt{padding-left:12px;padding-right:12px;white-space:nowrap;border-color:#b02a2a;color:#b02a2a} #bar button#edt.on{background:#b02a2a;color:#fff}
 #ed{flex:none;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 #ed button{font-size:15px;font-weight:700;padding:9px 12px;border-radius:9px;border:0;background:#fde8e8;color:#b02a2a;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #ed button.u{background:#e4e8ef;color:#222} #ed button.s{background:#1f8a3b;color:#fff} #ed button.sub{background:#fff1d6;color:#8a5a00} #ed button:disabled{opacity:.45}
@@ -204,12 +205,12 @@ async function render(mode){
   const st = document.getElementById("stage"); st.innerHTML = cardHtml(v, pv, sv, satLeft);
   await Promise.all([...st.querySelectorAll("img")].map(i => i.decode().catch(()=>{})));
   fitFeat(st); balancePh(st); const inn = st.querySelector("#in"); let z = 1; while(inn.scrollHeight > inn.clientHeight + 1 && z > 0.55){ z -= 0.03; inn.style.zoom = z; }
-  if(EDIT){ const cr = st.querySelector("#card").getBoundingClientRect(), rs = [];
+  try { const cr = st.querySelector("#card").getBoundingClientRect(), rs = [];
     const order = (satLeft ? ["sat"] : []).concat(keep.slice(0, satLeft ? 2 : 3));
     const pis = [...st.querySelectorAll(".ph img")], POS = [["one"], ["L","R"], ["L","RT","RB"]][Math.min(pis.length,3) - 1] || [];
     pis.forEach((im, j) => { if(order[j] !== undefined) rs.push([order[j], POS[j], im.getBoundingClientRect()]); });
     st.querySelectorAll(".satr img, .satbox img").forEach(im => rs.push(["sat", "bot", im.closest(".box").getBoundingClientRect()]));
-    RECTS[mode] = rs.map(([k, pos, r]) => ({k, pos, x:(r.left-cr.left)/cr.width, y:(r.top-cr.top)/cr.height, w:r.width/cr.width, h:r.height/cr.height})); }
+    RECTS[mode] = rs.map(([k, pos, r]) => ({k, pos, x:(r.left-cr.left)/cr.width, y:(r.top-cr.top)/cr.height, w:r.width/cr.width, h:r.height/cr.height})); } catch(e){ console.error("사진 칸 위치", e); }
   const xml = new XMLSerializer().serializeToString(st.querySelector("#card"));
   const S = 1.5, W = 794, H = 1123;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W*S}" height="${H*S}" viewBox="0 0 ${W} ${H}">${A.fcss ? `<defs><style type="text/css">${A.fcss}</style></defs>` : ""}<foreignObject width="${W}" height="${H}">${xml}</foreignObject></svg>`;
@@ -297,13 +298,19 @@ async function edSave(){
   else edSay("저장 못 함: " + (r.err || ""));
 }
 addEventListener("resize", () => hlShow(null));
+function edToggle(){   // 저장/공유 줄의 '사진 편집' 버튼: 눌러야 사진 제거 버튼이 나옴 (카드 그림·공유 그림에는 안 들어감)
+  let b = document.getElementById("edt"); if(!b){ b = document.createElement("button"); b.id = "edt"; b.type = "button"; b.textContent = "사진 편집";
+    document.getElementById("bar").insertBefore(b, document.getElementById("msg"));
+    b.onclick = () => { const on = edEl.hidden; if(on){ edButtons(); } else { edEl.hidden = true; hlShow(null); } b.classList.toggle("on", on); }; }
+  if(EDIT && edEl.hidden){ edButtons(); b.classList.add("on"); } }
 btnSv.onclick = () => { doSave().catch(e => say("저장하지 못했습니다")); };
 btnSh.onclick = () => { doShare().catch(e => say("공유하지 못했습니다")); };
 (async () => {
   if(!Object.keys(V).length){ say("시트에서 매물장 아이콘으로 열어 주세요"); return; }
   try {
-    const b = await blobFor("open"); showOut(b); btnSv.disabled = false; btnSh.disabled = false; syncToggle();
-    if(EDIT){ await new Promise(r => outEl.complete ? r() : outEl.onload = r); edButtons(); }
+    const b = await blobFor("open"); showOut(b); btnSv.disabled = false; btnSh.disabled = false;
+    try { syncToggle(); } catch(e){ console.error("가로세로 버튼", e); }   // 가로세로 기능과 사진 편집은 서로 오류가 번지지 않게 따로
+    try { await new Promise(r => outEl.complete ? r() : outEl.onload = r); edToggle(); } catch(e){ console.error("사진 편집", e); }
 
     say(why ? why : "저장 또는 공유를 누르세요");
     blobFor("private");
