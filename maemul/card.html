@@ -26,12 +26,21 @@ body{font-family:'CardKR','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo
 #ed button{font-size:15px;font-weight:700;padding:9px 12px;border-radius:9px;border:0;background:#fde8e8;color:#b02a2a;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #ed button.u{background:#e4e8ef;color:#222} #ed button.s{background:#1f8a3b;color:#fff} #ed button.sub{background:#fff1d6;color:#8a5a00} #ed button:disabled{opacity:.45}
 .edh{flex-basis:100%;font-size:12px;color:#666;line-height:1.4} #ed button.c{background:#e6eefc;color:#1d4fbf}
+#te{flex:none;max-height:46vh;overflow:auto;margin-top:6px;background:#fff;border:1px solid #c9d3e6;border-radius:10px;padding:8px}
+#te .f{display:flex;gap:6px;align-items:center;margin:4px 0} #te .f label{flex:none;width:92px;font-size:13px;font-weight:700;color:#444}
+#te input{flex:1;min-width:0;font-size:16px;padding:7px 8px;border:1px solid #aab;border-radius:7px} #te input.ch{border-color:#1f8a3b;background:#effaf1}
+#te h4{margin:8px 0 2px;font-size:14px} #te .fb{flex:none;min-width:34px;min-height:34px;border-radius:7px;border:1px solid #bbb;background:#fff;font-size:14px}
+#te .act{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} #te .act button{font-size:15px;font-weight:700;padding:9px 14px;border-radius:9px;border:0;background:#e4e8ef}
+#te .act button.s{background:#1f8a3b;color:#fff} #te .act button:disabled{opacity:.45} #tem{font-size:13px;font-weight:700;color:#1f6f35;white-space:pre-line;margin-top:4px}
+#te .warn{font-size:13px;color:#b02a2a;font-weight:700;margin-bottom:4px}
+#bar button#tet{padding-left:12px;padding-right:12px;border-color:#1d4fbf;color:#1d4fbf} #bar button#tet.on{background:#1d4fbf;color:#fff}
 #edm{flex-basis:100%;font-size:13px;font-weight:700;color:#1f6f35;min-height:18px}
 .hlb{position:absolute;outline:4px solid #e03131;outline-offset:-4px;background:rgba(224,49,49,.35);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;border-radius:6px;pointer-events:none;text-align:center}
 </style></head><body>
 <div id=bar><button id=sv disabled>저장</button><button id=sh disabled>공유</button><span id=msg>만드는 중...</span></div>
 <div id=wrap><img id=out alt=""></div>
 <div id=ed hidden></div>
+<div id=te hidden></div>
 <div id=stage></div>
 <div id=dlg hidden role=dialog aria-modal=true aria-label="지번 공개 선택"><div class=box><div class=t id=dt>지번을 어떻게 할까요?</div><button type=button data-m=open>지번 공개</button><button type=button data-m=private>지번 비공개</button><button type=button class=x id=dx>취소</button></div></div>
 <script>
@@ -68,6 +77,7 @@ function groupParts(s){ const raw=[]; for(const seg of String(s||"").split(/[\n,
 function fmtRow(k,x){ const s=String(x??"").trim(); if(["","None","null"].includes(s)) return "-";
   if(k==="입주" && ["즉시","즉시입주","즉시 입주"].includes(s)) return "즉시 입주";
   if(k==="전기"){ if(/^[\d.]+$/.test(s)) return s+"kW"; return s.replace(/kw/gi,"kW"); } if(k==="층고" && /^[\d.]+$/.test(s)) return "약 "+s+"m";
+  if(k==="호이스트" && /^(무|없음|x|X|미설치)$/.test(s)) return "없음";   // 시트 '무'가 '있음 · 무'로 보이던 것
   if(k==="호이스트" && !/^(있음|없음|-)/.test(s)) return "있음 · "+s;
 
   if(k==="준공"){ const m=s.match(/^(\d{4})(?:[-./년]|$)/); if(m) return m[1]+"년"; } return s; }
@@ -348,15 +358,104 @@ function edToggle(ready){   // 저장/공유 줄의 '사진 편집' 버튼: 눌�
     b.onclick = () => { const on = edEl.hidden; if(on){ edButtons(); } else { edEl.hidden = true; hlShow(null); } b.classList.toggle("on", on); }; }
   b.disabled = !ready; b.title = ready ? "" : "카드를 만드는 중";
   if(ready && EDIT && edEl.hidden){ edButtons(); b.classList.add("on"); } }
+// ---- 글자 편집: 시트가 연 카드에서만 저장(카드 → 시트 창 postMessage, 시트가 자기 DB에 저장). 설계 C:\매물장버튼\카드글자저장_설계_20261224.md ----
+const TK = Q.get("tk") || "", TE = document.getElementById("te"), V0 = JSON.parse(JSON.stringify(V));   // V0 = 열릴 때 받은 시트 원래 값(expect)
+const CAN_SAVE = () => !!(window.opener && TK);
+const isLand = () => String(V.cat || "").includes("토지");
+const nz = x => { const s = String(x ?? "").trim(); return ["None","null"].includes(s) ? "" : s; };
+const numTxt = x => { const s = nz(x); return s === "" || isNaN(parseFloat(s)) ? "" : Math.round(parseFloat(s)).toLocaleString("en-US"); };
+const jibMain = j => String(j || "").replace(/\s*\(.*/, ""), jibTail = j => (String(j || "").match(/\s*\(.*$/) || [""])[0];
+function splitDesc(d){ const tok = String(d || "").split(/(\n|\/|▶|•)/), segs = []; let sep = "";   // [{sep, text}] 구분자 그대로 보관
+  for(let i = 0; i < tok.length; i++){ if(i % 2){ sep += tok[i]; continue; } segs.push({sep, text: tok[i]}); sep = ""; } if(sep) segs.push({sep, text: ""}); return segs; }
+function joinDesc(orig, list){   // 원문에서 앞 4줄(보이는 줄)만 바꾸고 나머지·구분자는 그대로
+  const segs = splitDesc(orig), vis = []; segs.forEach((x, i) => { if(x.text.trim() && vis.length < 4) vis.push(i); });
+  if(!vis.length) return list.join("\n");
+  const last = vis[vis.length - 1], seps = vis.slice(1).map(i => segs[i].sep), dsep = seps[0] || "\n";
+  const head = segs.slice(0, vis[0]).map(x => x.sep + x.text).join("") + segs[vis[0]].sep;
+  const lead = i => (segs[vis[i]] ? (segs[vis[i]].text.match(/^\s*/) || [""])[0] : (dsep === "\n" ? "" : " "));
+  const trail = i => (segs[vis[i]] ? (segs[vis[i]].text.match(/\s*$/) || [""])[0] : "");
+  let mid = list.map((t, i) => (i ? (seps[i - 1] || dsep) : "") + lead(i) + t.trim() + (i < list.length - 1 ? trail(i) : (segs[vis[vis.length - 1]].text.match(/\s*$/) || [""])[0])).join("");
+  const tail = segs.slice(last + 1).map(x => x.sep + x.text).join(""); return head + mid + tail; }
+function featsOf(d){ return String(d || "").split(/[\n/]|▶|•/).map(x => x.trim()).filter(Boolean).slice(0, 4); }
+// 카드에 보이는 글자 ↔ 시트 칸 값 (대응표 2번)
+const TF = () => { const land = isLand(), F = [];
+  if(nz(V0.price) || !nz(V0.rent)) F.push(["price", "매매가", money(V0.price), t => toMan(t)]);
+  if(nz(V0.rent) || nz(V0.dep)) { F.push(["dep", "보증금", money(V0.dep), t => toMan(t)]); F.push(["rent", "월세", money(V0.rent), t => toMan(t)]); }
+  F.push(["sgg", "시군", nz(V0.sgg), t => t.trim()], ["emd", "읍면", nz(V0.emd), t => t.trim()], ["jibun", "리·지번", jibMain(V0.jibun), t => t.trim() + jibTail(V0.jibun)]);
+  if(!land) F.push(["bldg", "건물면적(평)", numTxt(V0.bldg), t => t.replace(/[^\d.]/g, "")]);
+  F.push(["land", "토지면적(평)", numTxt(V0.land), t => t.replace(/[^\d.]/g, "")]);
+  if(land){ F.push(["kind", "지목", nz(V0.kind), t => t.trim()], ["zoneRaw", "용도지역", nz(V0.zoneRaw), t => t.trim()], ["obj", "중개대상물", nz(V0.obj) || "토지", t => t.trim()],
+      ["deal", "거래형태", nz(V0.deal), t => t.trim()], ["around", "주변현황", nz(V0.around), t => t.trim()]);
+    if(V0.pp !== undefined && V0.pp !== null) F.push(["pp", "평당가", nz(V0.pp), t => t.trim()]); }
+  else F.push(["moveIn", "입주", fmtRow("입주", V0.moveIn).replace(/^-$/, ""), t => t.trim() === "즉시 입주" ? "즉시" : t.trim()],
+    ["kwRaw", "전기", fmtRow("전기", V0.kwRaw).replace(/^-$/, ""), t => t.trim()], ["kwNote", "전기 메모", nz(V0.kwNote), t => t.trim()],
+    ["hRaw", "층고", fmtRow("층고", V0.hRaw).replace(/^-$/, ""), t => { const m = t.trim().match(/^약\s*([\d.]+)\s*m$/); return m && /^[\d.]+$/.test(nz(V0.hRaw)) ? m[1] : t.trim(); }],
+    ["hoist", "호이스트", fmtRow("호이스트", V0.hoist).replace(/^-$/, ""), t => t.trim().replace(/^있음\s*·\s*/, "")],
+    ["built", "준공(날짜)", nz(V0.built), t => t.trim()]);
+  return F; };
+function toMan(t){ t = String(t || "").replace(/[,\s원]/g, ""); if(!t || t === "협의") return ""; const m = t.match(/^(?:(\d+(?:\.\d+)?)억)?(?:(\d+)만)?$/);
+  if(m && (m[1] || m[2])) return String(Math.round((parseFloat(m[1] || 0) * 10000) + parseInt(m[2] || 0))); return /^\d+$/.test(t) ? t : null; }
+let TEF = null, TEFEAT = null, TEFEAT0 = null;
+function teBuild(){ TEF = TF(); TEFEAT0 = featsOf(V0.desc); if(!TEFEAT) TEFEAT = TEFEAT0.slice();
+  let h = CAN_SAVE() ? "" : `<div class=warn>시트에서 연 카드에서만 저장돼요. 여기서는 고쳐 보기(미리보기)만 됩니다. 시트의 '매물장 만들기'로 다시 열어 주세요.</div>`;
+  h += TEF.map(([k, lab, disp]) => `<div class=f><label>${esc(lab)}</label><input data-k="${k}" value="${esc(teCur[k] ?? disp)}" data-d="${esc(disp)}"></div>`).join("");
+  h += `<h4>특징 (카드엔 앞 4줄)</h4>` + TEFEAT.map((t, i) => `<div class=f><label>${i + 1}</label><input data-ft="${i}" value="${esc(t)}"><button class=fb data-up="${i}" ${i ? "" : "disabled"}>▲</button><button class=fb data-dn="${i}" ${i < TEFEAT.length - 1 ? "" : "disabled"}>▼</button><button class=fb data-del="${i}">✕</button></div>`).join("");
+  h += TEFEAT.length < 4 ? `<button class=fb data-add=1 style="width:auto;padding:0 12px">+ 줄 추가</button>` : "";
+  h += `<div class=act><button data-a=pv>카드에 보기</button><button data-a=undo>되돌리기</button><button class=s data-a=save ${CAN_SAVE() ? "" : "disabled"}>저장</button></div><div id=tem></div>`;
+  TE.innerHTML = h; TE.hidden = false;
+  TE.querySelectorAll("input[data-k]").forEach(i => { i.classList.toggle("ch", i.value !== i.dataset.d); i.oninput = () => { teCur[i.dataset.k] = i.value; i.classList.toggle("ch", i.value !== i.dataset.d); }; });   // 칸을 고칠 때마다 다시 그리면 화면이 움직여 저장 버튼 누름이 빗나감 → '카드에 보기'로
+  TE.querySelectorAll("input[data-ft]").forEach(i => { i.oninput = () => { TEFEAT[+i.dataset.ft] = i.value; }; });
+  TE.querySelectorAll("[data-up],[data-dn],[data-del],[data-add]").forEach(b => b.onclick = () => { const d = b.dataset;
+    if(d.add) TEFEAT.push(""); else if(d.del !== undefined) TEFEAT.splice(+d.del, 1);
+    else { const i = +(d.up ?? d.dn), j = d.up !== undefined ? i - 1 : i + 1; [TEFEAT[i], TEFEAT[j]] = [TEFEAT[j], TEFEAT[i]]; }
+    teBuild(); tePreview(); });
+  TE.querySelector("[data-a=pv]").onclick = () => tePreview();
+  TE.querySelector("[data-a=undo]").onclick = () => { teCur = {}; TEFEAT = null; V = JSON.parse(JSON.stringify(V0)); teBuild(); teRedraw("되돌렸어요 (시트는 안 바뀜)"); };
+  TE.querySelector("[data-a=save]").onclick = () => teSave().catch(e => teSay("저장 못 함: " + e.message)); }
+let teCur = {};
+function teSay(t){ const m = document.getElementById("tem"); if(m) m.textContent = t; }
+function teChanges(){ const ch = [];   // 화면 글자를 안 바꾼 칸은 보내지 않음(면적 반올림 손실 방지)
+  for(const [k, lab, disp, back] of TEF){ if(!(k in teCur) || teCur[k] === disp) continue; const v = back(teCur[k]);
+    if(v === null) return {err: `${lab}: '${teCur[k]}' 을(를) 숫자로 못 읽었어요 (예: 5억 9,000만원)`};
+    if(k === "built" && v && !/^\d{4}(-\d{2}-\d{2})?$/.test(v)) return {err: "준공 날짜는 2019-05-01 처럼 써 주세요"};
+    if(String(v) !== String(nz(V0[k]))) ch.push({key: k, lab, value: v}); }
+  const fe = TEFEAT.map(x => x.trim()).filter(Boolean);
+  if(JSON.stringify(fe) !== JSON.stringify(TEFEAT0)) ch.push({key: "desc", lab: "특징", value: joinDesc(String(V0.desc || ""), fe)});
+  return {ch}; }
+function tePreview(){ const r = teChanges(); if(r.err){ teSay(r.err); return; }
+  V = JSON.parse(JSON.stringify(V0)); for(const c of r.ch) V[c.key] = c.value; teRedraw(r.ch.length ? `카드에 반영해 봤어요 (${r.ch.map(c => c.lab).join(", ")}). 저장해야 시트에 들어가요` : "바뀐 칸이 없어요"); }
+async function teRedraw(t){ for(const k in CACHE) delete CACHE[k]; shown = null; const b = await blobFor("open"); showOut(b); await new Promise(r => outEl.complete ? r() : outEl.onload = r);
+  if(!edEl.hidden) edButtons(); teSay(t || ""); blobFor("private"); }
+function teSend(c, reqId){ return new Promise(res => { let done = false, tries = 0;
+  const on = e => { const d = e.data; if(!d || d.type !== "cardEditResult" || d.reqId !== reqId || e.source !== window.opener) return; done = true; removeEventListener("message", on); res(d); };
+  addEventListener("message", on);
+  const go = () => { if(done) return; if(tries++ >= 2){ removeEventListener("message", on); res({ok: false, error: "시트가 답하지 않아요(시트 창이 닫혔거나 새 버전이 아님)"}); return; }
+    try { window.opener.postMessage({type: "cardEdit", tk: TK, reqId, id: V0.id || "", key: c.key, expect: String(V0[c.key] ?? ""), value: c.value}, "*"); } catch(e){ res({ok: false, error: "시트 창에 못 보냄"}); return; }
+    setTimeout(go, 5000); };   // 5초 안에 답 없으면 같은 reqId 로 1번 다시
+  go(); }); }
+async function teSave(){ if(!CAN_SAVE()){ teSay("시트에서 연 카드에서만 저장돼요"); return; }
+  const r = teChanges(); if(r.err){ teSay(r.err); return; } if(!r.ch.length){ teSay("바뀐 칸이 없어요"); return; }
+  if(!await edConfirm(`${V0.id || ""} 시트에 저장:\n` + r.ch.map(c => `· ${c.lab}: ${String(V0[c.key] ?? "") || "(빈칸)"} → ${c.value || "(빈칸)"}`).join("\n").slice(0, 900))) return;
+  TE.querySelectorAll("button").forEach(b => b.disabled = true); const out = [];
+  for(const c of r.ch){ teSay(`저장 중... ${c.lab}`); const d = await teSend(c, "ce_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
+    if(d.ok){ V0[c.key] = c.value; out.push(`✅ ${c.lab}`); } else if(d.conflict) out.push(`⚠ ${c.lab}: 시트가 그사이 바뀌었어요 (지금 시트 값: ${d.cur ?? ""}). 덮어쓰지 않았어요`); else out.push(`✘ ${c.lab}: ${d.error || "저장 안 됨"}`); }
+  teCur = {}; TEFEAT = null; V = JSON.parse(JSON.stringify(V0)); for(const c of r.ch) if(!out.some(x => x.startsWith("✅ " + c.lab))) delete teCur[c.key];
+  teBuild(); await teRedraw(); teSay(out.join("\n")); }
+function teToggle(ready){ let b = document.getElementById("tet"); if(!b){ b = document.createElement("button"); b.id = "tet"; b.type = "button"; b.textContent = "글자 편집";
+    const e = document.getElementById("edt"); document.getElementById("bar").insertBefore(b, e ? e.nextSibling : document.getElementById("msg"));
+    b.onclick = () => { const on = TE.hidden; if(on) teBuild(); else TE.hidden = true; b.classList.toggle("on", on); }; }
+  b.disabled = !ready; }
 btnSv.onclick = () => { doSave().catch(e => say("저장하지 못했습니다")); };
 btnSh.onclick = () => { doShare().catch(e => say("공유하지 못했습니다")); };
 (async () => {
   if(!Object.keys(V).length){ say("시트에서 매물장 아이콘으로 열어 주세요"); return; }
-  try { edToggle(false); } catch(e){ console.error("사진 편집", e); }   // 버튼은 처음부터 보이고, 카드가 다 그려지면 눌림
+  try { edToggle(false); } catch(e){ console.error("사진 편집", e); }
+  try { teToggle(false); } catch(e){ console.error("글자 편집", e); }   // 버튼은 처음부터 보이고, 카드가 다 그려지면 눌림
   try {
     const b = await blobFor("open"); showOut(b); btnSv.disabled = false; btnSh.disabled = false;
     try { syncToggle(); } catch(e){ console.error("가로세로 버튼", e); }   // 가로세로 기능과 사진 편집은 서로 오류가 번지지 않게 따로
     try { await new Promise(r => outEl.complete ? r() : outEl.onload = r); edToggle(true); } catch(e){ console.error("사진 편집", e); }
+    try { teToggle(true); } catch(e){ console.error("글자 편집", e); }
 
     say(why ? why : "저장 또는 공유를 누르세요");
     blobFor("private");
