@@ -32,6 +32,13 @@ body{font-family:'CardKR','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo
 <div id=stage></div>
 <div id=dlg hidden role=dialog aria-modal=true aria-label="지번 공개 선택"><div class=box><div class=t id=dt>지번을 어떻게 할까요?</div><button type=button data-m=open>지번 공개</button><button type=button data-m=private>지번 비공개</button><button type=button class=x id=dx>취소</button></div></div>
 <script>
+// 시트 버튼은 card.html#... 로 열어 주소가 늘 같음 → 브라우저가 옛 card.html(최대 10분 캐시)을 쓸 수 있음.
+// 서버의 최신 수정 시각과 지금 페이지 시각을 비교해 옛 것이면 한 번만 새로 받아 다시 엶(기능이 들쭉날쭉 보이던 원인).
+(async () => { try { if(/[?&]nc=/.test(location.search)) return;
+  const r = await fetch(location.pathname + "?ck=" + Date.now(), {method: "HEAD", cache: "no-store"});
+  const srv = Date.parse(r.headers.get("last-modified") || ""), mine = Date.parse(document.lastModified);
+  if(srv && mine && srv - mine > 1000){ await fetch(location.pathname, {cache: "reload"}).catch(() => {}); location.replace(location.pathname + "?nc=" + Date.now() + location.hash); }
+} catch(e){} })();
 // 시트 매물장 아이콘이 #v=<그 줄 값 JSON> 으로 엶. '상호 없음' 전용: 사무소 이름·전화·등록번호는 이 페이지에 아예 없음.
 // 사진·위성 사진·글꼴은 기존 매물장 페이지 쪽 파일을 그대로 가져다 씀.
 const BASE = "https://kanemochi826.github.io/card/";
