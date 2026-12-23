@@ -34,6 +34,7 @@ body{font-family:'CardKR','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo
 <script>
 // 시트 버튼은 card.html#... 로 열어 주소가 늘 같음 → 브라우저가 옛 card.html(최대 10분 캐시)을 쓸 수 있음.
 // 서버의 최신 수정 시각과 지금 페이지 시각을 비교해 옛 것이면 한 번만 새로 받아 다시 엶(기능이 들쭉날쭉 보이던 원인).
+// (12-24 확인: 시트 버튼 주소엔 ?nc= 가 없어 card.html 이 최대 600초 캐시됨)
 (async () => { try { if(/[?&]nc=/.test(location.search)) return;
   const r = await fetch(location.pathname + "?ck=" + Date.now(), {method: "HEAD", cache: "no-store"});
   const srv = Date.parse(r.headers.get("last-modified") || ""), mine = Date.parse(document.lastModified);
