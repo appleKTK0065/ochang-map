@@ -250,6 +250,7 @@ async function doShare(){
 }
 // ---- 사진 제거(편집) : &edit=1 일 때만 ----
 const EDAPI = "http://127.0.0.1:8766";
+const fetchT = (u, o = {}, ms = 2500) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); return fetch(u, Object.assign({}, o, {signal: c.signal})).finally(() => clearTimeout(t)); };   // 브라우저가 로컬 접근을 막거나 묻는 중이면 기다리지 않음
 const edEl = document.getElementById("ed");
 function edSay(t){ const m = document.getElementById("edm"); if(m) m.textContent = t; }
 function hlShow(k){ document.querySelectorAll(".hlb").forEach(e => e.remove()); if(k === null) return;
@@ -283,14 +284,15 @@ async function edSave(){
   const rm = [...OFF].filter(k => k !== "sat").map(i => IDS[i]).filter(Boolean), sat = OFF.has("sat");
   const fo = FO || SATKEY; if(!fo){ edSay("사진 폴더를 몰라 저장 못 함"); return; }
   let t = `${V.id || ""} 저장: ` + [rm.length ? `사진 ${rm.length}장 숨김(구분 '기타', 삭제 아님)` : "", sat ? "위성도 제거" : ""].filter(Boolean).join(", ");
-  if(sat){ try { const r = await (await fetch(`${EDAPI}/share?fo=${encodeURIComponent(fo)}&id=${encodeURIComponent(V.id || "")}`)).json();
+  if(sat){ try { const r = await (await fetchT(`${EDAPI}/share?fo=${encodeURIComponent(fo)}&id=${encodeURIComponent(V.id || "")}`)).json();
       t += r.others.length ? `\n\n이 위성도는 같은 사진 폴더를 쓰는 다른 줄 ${r.others.length}개(${r.others.join(", ")})에서도 같이 빠집니다.` : "\n\n같은 사진 폴더를 쓰는 다른 줄은 없습니다."; }
     catch(e){ t += "\n\n(같은 폴더 쓰는 다른 줄 수를 못 셈: PC 저장 서버 꺼짐)"; } }
   if(!await edConfirm(t + "\n\n저장 전 자동 백업합니다.")) return;
   const body = JSON.stringify({id: V.id || "", fo, remove: rm, sat}); edSay("저장 중...");
   let r = null;
-  try { r = await (await fetch(EDAPI + "/save", {method:"POST", headers:{"Content-Type":"application/json"}, body})).json(); }
-  catch(e){ window.open(EDAPI + "/save_page?d=" + encodeURIComponent(body), "_blank"); edSay("저장 창을 새 탭으로 열었습니다 (PC 저장 서버가 켜져 있어야 함)"); return; }
+  try { r = await (await fetchT(EDAPI + "/save", {method:"POST", headers:{"Content-Type":"application/json"}, body})).json(); }
+  catch(e){ const w = window.open(EDAPI + "/save_page?d=" + encodeURIComponent(body), "_blank");
+    edSay(w ? "새 탭에서 저장했습니다 (결과는 그 탭에 표시, PC 저장 서버가 켜져 있어야 함)" : "저장 못 함: PC 저장 서버(127.0.0.1:8766)에 연결 안 됨 · 이 기능은 서버를 켠 PC에서만 저장됩니다"); if(w) edEl.querySelectorAll("[data-a]").forEach(b => b.disabled = true); return; }
   if(r.ok){ edSay(`저장했습니다 (커밋 ${r.commit}). 1~2분 뒤 카드에 반영`); edEl.querySelectorAll("[data-a]").forEach(b => b.disabled = true); }
   else edSay("저장 못 함: " + (r.err || ""));
 }
