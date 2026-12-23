@@ -18,9 +18,16 @@ body{font-family:'CardKR','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo
 #dlg .t{font-size:15px;font-weight:800;color:#222;text-align:center}
 #dlg button{min-height:44px;border-radius:9px;border:1px solid #3b6fe0;background:#fff;color:#2f62e0;font-size:16px;font-weight:800;cursor:pointer}
 #dlg button.x{border-color:#bbb;color:#555}
+#wrap{position:relative}
+#ed{flex:none;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#ed button{font-size:15px;font-weight:700;padding:9px 12px;border-radius:9px;border:0;background:#fde8e8;color:#b02a2a;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#ed button.u{background:#e4e8ef;color:#222} #ed button.s{background:#1f8a3b;color:#fff} #ed button.sub{background:#fff1d6;color:#8a5a00} #ed button:disabled{opacity:.45}
+#edm{flex-basis:100%;font-size:13px;font-weight:700;color:#1f6f35;min-height:18px}
+.hlb{position:absolute;outline:4px solid #e03131;outline-offset:-4px;background:rgba(224,49,49,.35);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;border-radius:6px;pointer-events:none;text-align:center}
 </style></head><body>
 <div id=bar><button id=sv disabled>저장</button><button id=sh disabled>공유</button><span id=msg>만드는 중...</span></div>
 <div id=wrap><img id=out alt=""></div>
+<div id=ed hidden></div>
 <div id=stage></div>
 <div id=dlg hidden role=dialog aria-modal=true aria-label="지번 공개 선택"><div class=box><div class=t id=dt>지번을 어떻게 할까요?</div><button type=button data-m=open>지번 공개</button><button type=button data-m=private>지번 비공개</button><button type=button class=x id=dx>취소</button></div></div>
 <script>
@@ -30,6 +37,8 @@ const BASE = "https://kanemochi826.github.io/card/";
 const Q = new URLSearchParams(location.hash.length > 1 ? location.hash.slice(1) : location.search);   // #v=... 는 서버로 안 감
 let V = {}; try { V = JSON.parse(Q.get("v") || "{}"); } catch(e) {}
 const NOPHOTO = Q.has("nophoto");
+const EDIT = Q.get("edit") === "1";   // 끝에 &edit=1 일 때만 사진 제거 버튼(카드 그림에는 안 들어감)
+let OFF = new Set(), IDS = [], FO = null, RECTS = {}, SAT0 = null;
 addEventListener("hashchange", () => location.reload());
 
 const esc = s => String(s ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -171,6 +180,7 @@ function loadAssets(){ return ASSETS || (ASSETS = (async () => {
     const fo = (String(V.photo||"").match(/folders\/([\w-]+)/) || [])[1];
     let ids = [];
     if(fo){ try { const m = await (await fetch(BASE + "photos.json?" + Date.now())).json(); const en = m[fo] || []; ids = Array.isArray(en) ? en : (en.ids || []); EXT = Array.isArray(en) ? true : (en.ext !== false); } catch(e){} }
+    IDS = ids.slice(0,3); FO = fo || null;
     if(!ids.length) why = fo ? "이 매물 사진 폴더가 아직 공개 안 됨" : "시트에 사진 폴더 링크 없음";
     try { photos = await Promise.all(ids.slice(0,3).map(id => photo(id))); } catch(e){ photos = []; why = "사진 못 받음(" + e.message + ")"; }
   }
@@ -187,10 +197,19 @@ async function render(mode){
 
   const A = await loadAssets(); const v = Object.assign({}, V, {addrMode: mode});
   delete v.office; delete v.tel;   // 상호·전화는 어떤 경우에도 넣지 않음
-  const satLeft = !A.EXT && !!A.sat;
-  const st = document.getElementById("stage"); st.innerHTML = cardHtml(v, A.photos, A.sat, satLeft);
+  const keep = A.photos.map((_, i) => i).filter(i => !OFF.has(i)), pv = keep.map(i => A.photos[i]);
+  let sv = OFF.has("sat") ? null : A.sat;
+  if(sv && !pv.length && A.photos.length){ SAT0 = SAT0 || await fitSat(A.sat, A.EXT ? 710 : 440, A.EXT ? 380 : 345); sv = SAT0; }   // 사진을 다 빼면 위성도 칸 크기에 다시 맞춤
+  const satLeft = !A.EXT && !!sv;
+  const st = document.getElementById("stage"); st.innerHTML = cardHtml(v, pv, sv, satLeft);
   await Promise.all([...st.querySelectorAll("img")].map(i => i.decode().catch(()=>{})));
   fitFeat(st); balancePh(st); const inn = st.querySelector("#in"); let z = 1; while(inn.scrollHeight > inn.clientHeight + 1 && z > 0.55){ z -= 0.03; inn.style.zoom = z; }
+  if(EDIT){ const cr = st.querySelector("#card").getBoundingClientRect(), rs = [];
+    const order = (satLeft ? ["sat"] : []).concat(keep.slice(0, satLeft ? 2 : 3));
+    const pis = [...st.querySelectorAll(".ph img")], POS = [["one"], ["L","R"], ["L","RT","RB"]][Math.min(pis.length,3) - 1] || [];
+    pis.forEach((im, j) => { if(order[j] !== undefined) rs.push([order[j], POS[j], im.getBoundingClientRect()]); });
+    st.querySelectorAll(".satr img, .satbox img").forEach(im => rs.push(["sat", "bot", im.closest(".box").getBoundingClientRect()]));
+    RECTS[mode] = rs.map(([k, pos, r]) => ({k, pos, x:(r.left-cr.left)/cr.width, y:(r.top-cr.top)/cr.height, w:r.width/cr.width, h:r.height/cr.height})); }
   const xml = new XMLSerializer().serializeToString(st.querySelector("#card"));
   const S = 1.5, W = 794, H = 1123;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W*S}" height="${H*S}" viewBox="0 0 ${W} ${H}">${A.fcss ? `<defs><style type="text/css">${A.fcss}</style></defs>` : ""}<foreignObject width="${W}" height="${H}">${xml}</foreignObject></svg>`;
@@ -229,12 +248,60 @@ async function doShare(){
   } else if(copied){ say("그림이 복사되었습니다. 카톡 등에 붙여넣기(Ctrl+V) 하세요"); }
   else { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "매물장.png"; document.body.appendChild(a); a.click(); a.remove(); say("공유창을 지원하지 않아 그림을 저장했습니다"); }
 }
+// ---- 사진 제거(편집) : &edit=1 일 때만 ----
+const EDAPI = "http://127.0.0.1:8766";
+const edEl = document.getElementById("ed");
+function edSay(t){ const m = document.getElementById("edm"); if(m) m.textContent = t; }
+function hlShow(k){ document.querySelectorAll(".hlb").forEach(e => e.remove()); if(k === null) return;
+  const r = (RECTS.open || []).filter(x => x.k === k); if(!r.length || !outEl.naturalWidth) return;
+  const W = outEl.clientWidth, H = outEl.clientHeight, s = Math.min(W / outEl.naturalWidth, H / outEl.naturalHeight);
+  const dw = outEl.naturalWidth * s, dh = outEl.naturalHeight * s, ox = outEl.offsetLeft + (W - dw) / 2, oy = outEl.offsetTop + (H - dh) / 2;
+  for(const x of r){ const d = document.createElement("div"); d.className = "hlb"; d.textContent = k === "sat" ? "위성도가 빠집니다" : "이 사진이 빠집니다";
+    d.style.cssText = `left:${ox + x.x*dw}px;top:${oy + x.y*dh}px;width:${x.w*dw}px;height:${x.h*dh}px`; document.getElementById("wrap").appendChild(d); } }
+function edButtons(){
+  const rs = RECTS.open || [], NM = {one:"사진 제거", L:"좌측 사진 제거", R:"우측 사진 제거", RT:"우측상단 사진 제거", RB:"우측하단 사진 제거"};
+  let h = "";
+  for(const x of rs) if(x.k !== "sat") h += `<button data-k="${x.k}">${NM[x.pos] || "사진 제거"}</button>`;
+  if(rs.some(x => x.k === "sat")) h += `<button class=sub data-k=sat>위성도 제거</button>`;
+  h += `<button class=u data-a=undo ${OFF.size ? "" : "disabled"}>되돌리기</button><button class=s data-a=save ${OFF.size ? "" : "disabled"}>저장</button><div id=edm></div>`;
+  edEl.innerHTML = h; edEl.hidden = false;
+  edEl.querySelectorAll("button[data-k]").forEach(b => { const k = b.dataset.k === "sat" ? "sat" : +b.dataset.k;
+    b.onmouseenter = () => hlShow(k); b.onmouseleave = () => hlShow(null);
+    b.addEventListener("touchstart", () => hlShow(k), {passive:true}); b.addEventListener("touchend", () => setTimeout(() => hlShow(null), 150)); b.addEventListener("touchcancel", () => hlShow(null));
+    b.oncontextmenu = e => e.preventDefault();
+    b.onclick = () => { OFF.add(k); hlShow(null); redraw("빠졌습니다. 마음에 들면 저장, 아니면 되돌리기"); }; });
+  edEl.querySelector("[data-a=undo]").onclick = () => { OFF = new Set(); redraw("되돌렸습니다 (아직 저장 안 함)"); };
+  edEl.querySelector("[data-a=save]").onclick = () => { edSave().catch(e => edSay("저장 못 함: " + e.message)); };
+}
+async function redraw(t){ for(const k in CACHE) delete CACHE[k]; shown = null; edEl.querySelectorAll("button").forEach(b => b.disabled = true);
+  const b = await blobFor("open"); showOut(b); await new Promise(r => outEl.complete ? r() : outEl.onload = r); edButtons(); edSay(t || ""); blobFor("private"); }
+function edConfirm(t){ return new Promise(res => { const o = document.createElement("div"); o.id = "edc";
+  o.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:99;display:flex;align-items:center;justify-content:center;padding:12px";
+  o.innerHTML = `<div style="background:#fff;border-radius:12px;padding:16px;max-width:360px;font-size:16px;line-height:1.5"><div style="white-space:pre-line">${esc(t)}</div><div style="display:flex;gap:8px;margin-top:12px"><button id=edy style="flex:1;min-height:44px;border-radius:9px;border:0;background:#1f8a3b;color:#fff;font-size:16px;font-weight:800">저장</button><button id=edn style="flex:1;min-height:44px;border-radius:9px;border:1px solid #bbb;background:#fff;font-size:16px;font-weight:800">취소</button></div></div>`;
+  document.body.appendChild(o); o.querySelector("#edy").onclick = () => { o.remove(); res(true); }; o.querySelector("#edn").onclick = () => { o.remove(); res(false); }; }); }
+async function edSave(){
+  const rm = [...OFF].filter(k => k !== "sat").map(i => IDS[i]).filter(Boolean), sat = OFF.has("sat");
+  const fo = FO || SATKEY; if(!fo){ edSay("사진 폴더를 몰라 저장 못 함"); return; }
+  let t = `${V.id || ""} 저장: ` + [rm.length ? `사진 ${rm.length}장 숨김(구분 '기타', 삭제 아님)` : "", sat ? "위성도 제거" : ""].filter(Boolean).join(", ");
+  if(sat){ try { const r = await (await fetch(`${EDAPI}/share?fo=${encodeURIComponent(fo)}&id=${encodeURIComponent(V.id || "")}`)).json();
+      t += r.others.length ? `\n\n이 위성도는 같은 사진 폴더를 쓰는 다른 줄 ${r.others.length}개(${r.others.join(", ")})에서도 같이 빠집니다.` : "\n\n같은 사진 폴더를 쓰는 다른 줄은 없습니다."; }
+    catch(e){ t += "\n\n(같은 폴더 쓰는 다른 줄 수를 못 셈: PC 저장 서버 꺼짐)"; } }
+  if(!await edConfirm(t + "\n\n저장 전 자동 백업합니다.")) return;
+  const body = JSON.stringify({id: V.id || "", fo, remove: rm, sat}); edSay("저장 중...");
+  let r = null;
+  try { r = await (await fetch(EDAPI + "/save", {method:"POST", headers:{"Content-Type":"application/json"}, body})).json(); }
+  catch(e){ window.open(EDAPI + "/save_page?d=" + encodeURIComponent(body), "_blank"); edSay("저장 창을 새 탭으로 열었습니다 (PC 저장 서버가 켜져 있어야 함)"); return; }
+  if(r.ok){ edSay(`저장했습니다 (커밋 ${r.commit}). 1~2분 뒤 카드에 반영`); edEl.querySelectorAll("[data-a]").forEach(b => b.disabled = true); }
+  else edSay("저장 못 함: " + (r.err || ""));
+}
+addEventListener("resize", () => hlShow(null));
 btnSv.onclick = () => { doSave().catch(e => say("저장하지 못했습니다")); };
 btnSh.onclick = () => { doShare().catch(e => say("공유하지 못했습니다")); };
 (async () => {
   if(!Object.keys(V).length){ say("시트에서 매물장 아이콘으로 열어 주세요"); return; }
   try {
     const b = await blobFor("open"); showOut(b); btnSv.disabled = false; btnSh.disabled = false; syncToggle();
+    if(EDIT){ await new Promise(r => outEl.complete ? r() : outEl.onload = r); edButtons(); }
 
     say(why ? why : "저장 또는 공유를 누르세요");
     blobFor("private");
