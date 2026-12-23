@@ -19,6 +19,8 @@ body{font-family:'CardKR','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo
 #dlg button{min-height:44px;border-radius:9px;border:1px solid #3b6fe0;background:#fff;color:#2f62e0;font-size:16px;font-weight:800;cursor:pointer}
 #dlg button.x{border-color:#bbb;color:#555}
 #wrap{position:relative}
+#bar{flex-wrap:wrap;row-gap:4px} #bar button{white-space:nowrap;flex:none} #msg{flex:1 1 120px;min-width:0}   /* 폰에서 '저장' 글자가 세로로 깨지던 것: 버튼은 줄바꿈 안 함, 자리가 모자라면 안내 글이 아랫줄로 */
+@media (max-width:480px){#bar button{padding:8px 14px;font-size:16px}}
 #bar button#edt{padding-left:12px;padding-right:12px;white-space:nowrap;border-color:#b02a2a;color:#b02a2a} #bar button#edt.on{background:#b02a2a;color:#fff}
 #ed{flex:none;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 #ed button{font-size:15px;font-weight:700;padding:9px 12px;border-radius:9px;border:0;background:#fde8e8;color:#b02a2a;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
