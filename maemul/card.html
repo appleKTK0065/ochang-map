@@ -161,7 +161,7 @@ const say = t => { msgEl.textContent = t; };
 let ASSETS = null, why = "";
 // 가로세로 선택: 가로세로가 그려진 위성도가 있는 매물(sats_noline.json)만 묻는다. 네=가로세로 있는 위성도, 아니오=선 없는 위성도. 선택은 기억
 let NLID = null, SATMODE = "with", SATKEY = null;
-const CHOICE_API = "";
+const CHOICE_API = "https://script.google.com/macros/s/AKfycbxagTLBOi6m76vVD1yErWEPsal4VLLJFQKfvYxNOr-gT1FU-jdl0p76n3eUf5x4TosVpw/exec";
 async function getChoice(k){ try { if(CHOICE_API){ const r = await (await fetch(CHOICE_API + "?k=" + encodeURIComponent(k))).json(); if(r && r.v) return r.v; } } catch(e){}
   try { return localStorage.getItem("gs_" + k) || ""; } catch(e){ return ""; } }
 async function setChoice(k, v){ try { localStorage.setItem("gs_" + k, v); } catch(e){}
