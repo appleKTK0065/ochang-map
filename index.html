@@ -104,7 +104,7 @@ button,input{font:inherit;color:inherit}
 /* 🛒 담은 건물: 지도 왼쪽에 뜨는 창. 담긴 건물이 있으면 지도에는 담긴 건물만 보임 */
 .main{position:relative}
 #cart{position:absolute;z-index:12;left:12px;top:210px;width:262px;max-height:calc(100% - 230px);display:flex;flex-direction:column;background:#fff;color:#172126;border:2px solid #e0182d;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.35);overflow:hidden;font-size:13px;line-height:1.4}
-#cart[hidden]{display:none} .pin.sel .dot{outline:3px solid #1a73e8;outline-offset:2px;border-radius:50%}
+#cart[hidden]{display:none} .cartb{display:block;margin:4px 0 2px;width:100%;padding:7px 10px;border:1px solid #d8a0a8;border-radius:8px;background:#fff;color:#b42335;font-weight:800;font-size:13px;cursor:pointer} .cartb.in{background:#b42335;color:#fff} .pin.sel .dot{outline:3px solid #1a73e8;outline-offset:2px;border-radius:50%}
 /* 광고는 올렸는데 사진이 없는 호실이 있는 건물: 점 오른쪽 아래 주황 스티커 */
 .pin.np::after{content:"";position:absolute;left:calc(50% + 3px);top:5px;width:15px;height:15px;border-radius:50%;background:#f28a00 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round'%3E%3Cpath d='M3 8h4l2-3h6l2 3h4v11H3z'/%3E%3Ccircle cx='12' cy='13' r='3.5'/%3E%3Cpath d='M3 21L21 3'/%3E%3C/svg%3E") center/9px 9px no-repeat;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.35);z-index:4;pointer-events:none}
 @keyframes npGlow{0%,100%{box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 7px 2px rgba(242,138,0,.25)}50%{box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 7px 2px rgba(255,220,0,1)}}
@@ -439,7 +439,7 @@ function start(){
   const shortAddr=a=>String(a||'').replace(/^.*오창읍\s*/,'')||a;
   function closeInfo(){ if(info){ info.setMap(null); info=null; } if(active&&active.el)active.el.classList.remove('on'); active=null; document.querySelectorAll('.grp.on').forEach(b=>b.classList.remove('on')); }
   function open(g,noPan,stay){
-    if(!g.pos||!g.vis.length)return; if(!noPan&&typeof cartSel==='function'&&typeof cart!=='undefined')cartSel(g); if(window.__uniOpen&&window.__uniOpen({g:g,noPan:noPan,stay:stay}))return; if(g.mi&&g.mi.mg===g&&g.el&&g.el.classList.contains('ov')&&window.__rmBoth)return window.__rmBoth(g,g.mi,noPan,stay); closeInfo(); active=g; sticky=noPan?null:g; if(g.el)g.el.classList.add('on');
+    if(!g.pos||!g.vis.length)return; if(window.__uniOpen&&window.__uniOpen({g:g,noPan:noPan,stay:stay}))return; if(g.mi&&g.mi.mg===g&&g.el&&g.el.classList.contains('ov')&&window.__rmBoth)return window.__rmBoth(g,g.mi,noPan,stay); closeInfo(); active=g; sticky=noPan?null:g; if(g.el)g.el.classList.add('on');
     document.querySelectorAll('.grp').forEach(b=>b.classList.toggle('on',b.dataset.a===g.addr));
     const el=document.createElement('div'); el.className='info';
     el.innerHTML=`<h3><span>${esc(villasOf(g)||g.rows[0].j||'')}</span><button type="button" aria-label="닫기">✕</button></h3>
@@ -625,15 +625,22 @@ function start(){
     const list=[...cart].filter(g=>G.indexOf(g)>=0), box=$('cart'), on=list.length>0;
     $('map').classList.toggle('cartmode',on&&cartOpen);
     G.forEach(g=>{ if(g.el){ g.el.classList.toggle('incart',cart.has(g)); g.el.classList.toggle('sel',sel.has(g)&&!cart.has(g)); } });
-    const tb=$('tCart'); if(tb){ tb.setAttribute('aria-pressed',cartOpen); $('cartN').textContent=list.length+(sel.size?' +'+sel.size:''); }
+    const tb=$('tCart'); if(tb){ tb.setAttribute('aria-pressed',cartOpen); $('cartN').textContent=list.length; }
+    document.querySelectorAll('.cartb').forEach(b=>{ const gg=b._g; if(gg){ const k=cart.has(gg); b.classList.toggle('in',k); b.textContent=k?'\u2714 담김 (빼기)':'\uD83D\uDED2 장바구니 담기'; } });
     box.hidden=!cartOpen; if(!cartOpen){ box.innerHTML=''; return; }
     const nr=list.reduce((a,g)=>a+g.vis.length,0);
     box.classList.remove('min'); box.innerHTML='<div class="ch"><span class="gp" aria-hidden="true">\u22EE\u22EE</span><b>장바구니 '+list.length+'곳'+(on?' · 공실 '+nr+'건':'')+'</b><button type="button" data-c="clr">비우기</button></div><div class="cl">'
       +(on?list.map(g=>'<div class="ci" data-a="'+esc(g.addr)+'"><div class="ct"><button type="button" class="cn" data-c="go">'+esc(villasOf(g)||g.addr)+'</button><button type="button" class="cx" data-c="rm" aria-label="빼기" title="빼기">\u2715</button></div><div class="ca">'+esc(shortAddr(g.addr))+'</div><div class="cr">'
-        +g.vis.map(r=>esc(r.u?r.u+'호':'-')+' '+esc(r.t?r.t+'룸':'')+' '+fmt(r.d)+'/'+fmt(r.r)+(r.sa&&!r.ph?' <em class="nph">사진 없음</em>':'')).join('<br>')+'</div></div>').join(''):'<div class="ci ca">비어 있습니다. 지도에서 빨간 점을 고른 뒤 장바구니 버튼을 누르면 담깁니다.</div>')+'</div>';
+        +g.vis.map(r=>esc(r.u?r.u+'호':'-')+' '+esc(r.t?r.t+'룸':'')+' '+fmt(r.d)+'/'+fmt(r.r)+(r.sa&&!r.ph?' <em class="nph">사진 없음</em>':'')).join('<br>')+'</div></div>').join(''):'<div class="ci ca">비어 있습니다. 빌라 점을 눌러 나온 창의 장바구니 담기 버튼을 누르면 담깁니다.</div>')+'</div>';
   }
-  $('tCart').onclick=()=>{ if(sel.size){ sel.forEach(g=>cart.add(g)); sel.clear(); cartSave(); cartOpen=true; } else cartOpen=!cartOpen; renderCart(); cartClamp(); };
-  function cartSel(g){ if(cart.has(g)||sel.has(g))return; sel.add(g); renderCart(); }
+  $('tCart').onclick=()=>{ cartOpen=!cartOpen; renderCart(); cartClamp(); };
+  function cartAdd(g){ if(cart.has(g))return; cart.add(g); cartSave(); renderCart(); }
+  // 빌라 팝업 안의 '장바구니 담기' 버튼을 눌러야만 담김 (빌라 아이콘만 눌러서는 담기지 않음)
+  (function(){ const mp=$('map'); function attach(info){ if(!info||info.querySelector('.cartb'))return; const h=info.querySelector('h3'); if(!h)return; const g=active; if(!g||!g.addr)return;
+      const b=document.createElement('button'); b.type='button'; b.className='cartb'; b._g=g; h.insertAdjacentElement('afterend',b);
+      b.addEventListener('click',e=>{ e.stopPropagation(); e.preventDefault(); if(cart.has(g))cart.delete(g); else cart.add(g); cartSave(); renderCart(); });
+      b.addEventListener('pointerdown',e=>e.stopPropagation()); renderCart(); }
+    new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(nd=>{ if(nd.nodeType!==1)return; if(nd.classList&&nd.classList.contains('info'))attach(nd); else if(nd.querySelectorAll)nd.querySelectorAll('.info').forEach(attach); })); }).observe(mp,{childList:true,subtree:true}); })();
   $('cart').onclick=e=>{ const b=e.target.closest('button'); if(!b)return; const it=b.closest('.ci'), g=it?G.find(x=>x.addr===it.dataset.a):null;
     if(b.dataset.c==='clr'){ cart.clear(); cartSave(); renderCart(); closeInfo(); }
     else if(b.dataset.c==='rm'&&g){ cart.delete(g); cartSave(); renderCart(); if(active===g)closeInfo(); }
@@ -660,7 +667,7 @@ function start(){
   (async()=>{ for(const g of G){ g.pos=await locate(g); g.done=true;
       if(g.pos){ const el=document.createElement('div'); el.className='pin';
         el.innerHTML=`<span class="dot"></span><span class="n"></span><span class="lb">${esc(g.rows[0].v||g.rows[0].j||'')}</span>`;
-        if(cart.has(g))el.classList.add('incart'); el.onclick=()=>{ const was=sel.has(g); open(g,false,true); if(was){ sel.delete(g); renderCart(); } }; g.el=el;
+        if(cart.has(g))el.classList.add('incart'); el.onclick=()=>{ open(g,false,true); }; g.el=el;
         g.ov=new K.CustomOverlay({position:new K.LatLng(g.pos.lat,g.pos.lng),content:el,yAnchor:0,zIndex:3}); }
       paintPins(); renderList(); }
     if(window.__rmRe)window.__rmRe();
