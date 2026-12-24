@@ -393,7 +393,7 @@ const TF = () => { const land = isLand(), F = [];
       ["deal", "거래형태", nz(V0.deal), t => t.trim()], ["around", "주변현황", nz(V0.around), t => t.trim()]);
     if(V0.pp !== undefined && V0.pp !== null) F.push(["pp", "평당가", nz(V0.pp), t => t.trim()]); }
   else F.push(["moveIn", "입주", fmtRow("입주", V0.moveIn).replace(/^-$/, ""), t => t.trim() === "즉시 입주" ? "즉시" : t.trim()],
-    ["kwRaw", "전기", fmtRow("전기", V0.kwRaw).replace(/^-$/, ""), t => t.trim()], ["kwNote", "전기 메모", nz(V0.kwNote), t => t.trim()],
+    ["kwRaw", "전기", fmtRow("전기", V0.kwRaw).replace(/^-$/, ""), t => t.trim()], ...("kwNote" in V0 ? [["kwNote", "전기 메모", nz(V0.kwNote), t => t.trim()]] : []),   // 시트가 kwNote 를 안 넘기면 칸을 숨김(늘 충돌 나던 것)
     ["hRaw", "층고", fmtRow("층고", V0.hRaw).replace(/^-$/, ""), t => { const m = t.trim().match(/^약\s*([\d.]+)\s*m$/); return m && /^[\d.]+$/.test(nz(V0.hRaw)) ? m[1] : t.trim(); }],
     ["hoist", "호이스트", fmtRow("호이스트", V0.hoist).replace(/^-$/, ""), t => t.trim().replace(/^있음\s*·\s*/, "")],
     ["built", "준공(날짜)", nz(V0.built), t => t.trim()]);
