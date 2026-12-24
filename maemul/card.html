@@ -37,7 +37,7 @@ body{font-family:'CardKR','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo
 #teb .lk{flex-basis:100%;font-size:13px;font-weight:800;color:#b02a2a;line-height:1.35} #teb #tem{flex-basis:100%;font-size:13px;font-weight:700;color:#1f6f35;white-space:pre-line;min-height:18px}
 .teb{position:absolute;border:2px dashed rgba(29,79,191,.55);background:rgba(29,79,191,.06);border-radius:6px;cursor:pointer;z-index:5} .teb.on{border:3px solid #1d4fbf;background:rgba(29,79,191,.14)}
 #tes{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-top:2px solid #1d4fbf;box-shadow:0 -6px 18px rgba(0,0,0,.18);padding:10px 12px calc(10px + env(safe-area-inset-bottom));max-height:60vh;overflow:auto} #tes[hidden]{display:none}
-#tes .th{font-size:15px;font-weight:800;margin-bottom:6px} #tes .tl{display:block;font-size:14px;font-weight:800;margin:6px 0 2px} #tes .tl small{font-weight:500;color:#666}
+#tes .th{font-size:15px;font-weight:800;margin-bottom:6px;padding-right:44px} #tes .tx{position:absolute;top:6px;right:8px;width:40px;height:40px;border:0;border-radius:9px;background:#e4e8ef;font-size:20px;font-weight:800;line-height:40px;padding:0;z-index:1} #tes .tl:first-of-type{padding-right:44px} #tes .tl{display:block;font-size:14px;font-weight:800;margin:6px 0 2px} #tes .tl small{font-weight:500;color:#666}
 #tes .f{display:flex} #tes input{flex:1;min-width:0;font-size:17px;padding:10px;border:1.5px solid #99a;border-radius:9px} #tes input.ch{border-color:#1f8a3b;background:#effaf1}
 #tes .tb2{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} #tes .tb2 button{font-size:15px;font-weight:800;padding:9px 12px;border-radius:9px;border:0;background:#e4e8ef;min-height:42px} #tes .tb2 button.s{background:#1d4fbf;color:#fff;margin-left:auto} #tes .tb2 button:disabled{opacity:.4}
 #bar button#tet{padding-left:12px;padding-right:12px;border-color:#1d4fbf;color:#1d4fbf} #bar button#tet.on{background:#1d4fbf;color:#fff}
@@ -423,8 +423,17 @@ function teStart(){ TEF = TF(); TEFEAT0 = featsOf(V0.desc); if(!TEFEAT) TEFEAT =
   bar.querySelector("[data-a=undo]").onclick = () => { teCur = {}; TEFEAT = TEFEAT0.slice(); teClose(); V = JSON.parse(JSON.stringify(V0)); teRedraw("되돌렸어요 (시트는 안 바뀜)"); };
   bar.querySelector("[data-a=add]").onclick = () => { if(TEFEAT.length >= 4){ teSay("특징은 카드에 4줄까지 보여요"); return; } TEFEAT.push(""); teOpen("f" + (TEFEAT.length - 1)); };
   bar.querySelector("[data-a=save]").onclick = () => teSave().catch(e => teSay("저장 못 함: " + e.message));
-  teBoxes(); }
-function teStop(){ TEON = false; teClose(); const b = teBar(); if(b) b.hidden = true; document.querySelectorAll(".teb").forEach(e => e.remove()); }
+  teBoxes(); teDraftOffer(); if(!CAN_SAVE()) teSay("카드의 글자를 눌러 고치세요. 쓴 글은 이 기기에 보관돼요 (시트에서 '매물장 만들기'를 다시 누르면 불러오기)"); }
+// 쓰던 글 임시 보관(이 기기 브라우저): 시트 창 연결이 끊겨 저장이 안 돼도 글이 안 날아가게. 같은 매물 카드를 다시 열면 '불러오기'
+const DKEY = () => "teDraft_" + (V0.id || "");
+function teDraftPut(){ try { const r = teChanges(); if(r.err || !r.ch.length){ localStorage.removeItem(DKEY()); return; } localStorage.setItem(DKEY(), JSON.stringify({ts: Date.now(), teCur, feat: TEFEAT})); } catch(e){} }
+function teDraftGet(){ try { const d = JSON.parse(localStorage.getItem(DKEY()) || "null"); if(!d || Date.now() - d.ts > 7 * 864e5){ localStorage.removeItem(DKEY()); return null; } return d; } catch(e){ return null; } }
+let teDraftAsked = false;
+function teDraftOffer(){ if(teDraftAsked || !V0.id) return; teDraftAsked = true; const d = teDraftGet(); if(!d) return; const bar = teBar(); if(!bar) return;
+  const w = document.createElement("div"); w.id = "tedr"; const tm = new Date(d.ts); w.innerHTML = `📝 ${tm.getMonth() + 1}/${tm.getDate()} ${String(tm.getHours()).padStart(2, "0")}:${String(tm.getMinutes()).padStart(2, "0")}에 쓰다 저장 못 한 글이 있어요 <button data-dl>불러오기</button><button data-dx>버리기</button>`;
+  bar.appendChild(w);
+  w.querySelector("[data-dl]").onclick = () => { teCur = Object.assign({}, d.teCur || {}); if(Array.isArray(d.feat)) TEFEAT = d.feat.slice(0, 4); w.remove(); tePreview(); };
+  w.querySelector("[data-dx]").onclick = () => { try { localStorage.removeItem(DKEY()); } catch(e){} w.remove(); }; }function teStop(){ TEON = false; teClose(); const b = teBar(); if(b) b.hidden = true; document.querySelectorAll(".teb").forEach(e => e.remove()); }
 // 카드 그림 위 점선 칸(누르면 그 자리 고치기). 그림 밖 화면에만 있어 저장·공유 이미지에는 안 들어감
 function teBoxes(){ document.querySelectorAll(".teb").forEach(e => e.remove()); if(!TEON || !outEl.naturalWidth) return;
   const W = outEl.clientWidth, H = outEl.clientHeight, sc = Math.min(W / outEl.naturalWidth, H / outEl.naturalHeight);
@@ -439,6 +448,10 @@ function teSheet(){ let sh = document.getElementById("tes"); if(!sh){ sh = docum
 function tePlace(){ const sh = document.getElementById("tes"); if(!sh || sh.hidden) return; const vv = window.visualViewport;
   sh.style.bottom = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) + "px" : "0px"; }
 if(window.visualViewport){ visualViewport.addEventListener("resize", tePlace); visualViewport.addEventListener("scroll", tePlace); }
+// 입력 막대 끄기: Esc · 막대 바깥 누르기 (쓴 글은 그대로. 점선 칸·위 막대·확인창 누름은 제외)
+addEventListener("keydown", e => { const sh = document.getElementById("tes"); if(e.key === "Escape" && sh && !sh.hidden && !e.isComposing){ e.preventDefault(); teClose(); tePreview(); } });
+addEventListener("pointerdown", e => { const sh = document.getElementById("tes"); if(!sh || sh.hidden) return; const x = e.target;
+  if(sh.contains(x) || (x.closest && x.closest(".teb, #teb, #edc"))) return; teClose(); tePreview(); }, true);
 function teClose(){ const sh = document.getElementById("tes"); if(sh) sh.hidden = true; TEKEY = null; if(TEON) teBoxes(); }
 let teT = null; const teLive = () => { clearTimeout(teT); teT = setTimeout(() => tePreview(true), 350); };   // 치는 즉시(한글 조합 중 글자 포함) 카드에 반영
 function teOpen(k){ TEKEY = k; const sh = teSheet(); let h = "";
@@ -449,12 +462,13 @@ function teOpen(k){ TEKEY = k; const sh = teSheet(); let h = "";
     if(!fs.length){ teSay("이 글자는 계산된 값이라 직접 못 고쳐요"); return; }
     h = fs.map(([kk, lab, disp]) => `<label class=tl>${esc(lab)}${HINT[kk] ? ` <small>${esc(HINT[kk])}</small>` : ""}</label><div class=f><input data-k="${kk}" value="${esc(teCur[kk] ?? disp)}" data-d="${esc(disp)}" placeholder="비어 있음"></div>`).join("")
       + `<div class=tb2><button data-undo1>이 칸 되돌리기</button><button class=s data-ok>완료</button></div>`; }
-  sh.innerHTML = h; sh.hidden = false; tePlace(); teBoxes();
+  sh.innerHTML = `<button class=tx data-x title="닫기 (쓴 글은 그대로)" aria-label="닫기">✕</button>` + h; sh.hidden = false; tePlace(); teBoxes();
   sh.querySelectorAll("input[data-k]").forEach(i => { i.classList.toggle("ch", i.value !== i.dataset.d); i.addEventListener("input", () => { teCur[i.dataset.k] = i.value; i.classList.toggle("ch", i.value !== i.dataset.d); teLive(); }); });
   sh.querySelectorAll("input[data-ft]").forEach(i => { i.addEventListener("input", () => { TEFEAT[+i.dataset.ft] = i.value; teLive(); }); i.addEventListener("compositionend", () => { TEFEAT[+i.dataset.ft] = i.value; teLive(); }); });
   sh.querySelectorAll("input[data-k]").forEach(i => i.addEventListener("compositionend", () => { teCur[i.dataset.k] = i.value; teLive(); }));
   const q = sel => sh.querySelector(sel), fi = /^f\d$/.test(k) ? +k.slice(1) : -1;
   q("[data-ok]").onclick = () => { teClose(); tePreview(); };
+  q("[data-x]").onclick = () => { teClose(); tePreview(); };   // 닫기: 쓴 글은 그대로 둠
   if(q("[data-undo1]")) q("[data-undo1]").onclick = () => { GROUP(k).forEach(g => delete teCur[g]); teOpen(k); tePreview(); };
   if(q("[data-up]")) q("[data-up]").onclick = () => { [TEFEAT[fi - 1], TEFEAT[fi]] = [TEFEAT[fi], TEFEAT[fi - 1]]; teOpen("f" + (fi - 1)); tePreview(); };
   if(q("[data-dn]")) q("[data-dn]").onclick = () => { [TEFEAT[fi + 1], TEFEAT[fi]] = [TEFEAT[fi], TEFEAT[fi + 1]]; teOpen("f" + (fi + 1)); tePreview(); };
@@ -470,7 +484,7 @@ function teChanges(){ const ch = [];   // 화면 글자를 안 바꾼 칸은 보
   if(JSON.stringify(fe) !== JSON.stringify(TEFEAT0)) ch.push({key: "desc", lab: "특징", value: joinDesc(String(V0.desc || ""), fe)});
   return {ch}; }
 let teBusy = false, teAgain = false;
-async function tePreview(live){ const r = teChanges(); if(r.err){ teSay(r.err); return; }
+async function tePreview(live){ const r = teChanges(); if(r.err){ teSay(r.err); return; } teDraftPut();
   V = JSON.parse(JSON.stringify(V0)); for(const c of r.ch) V[c.key] = c.value;
   const fe = TEFEAT.map(x => x.trim()); if(fe.some((x, i) => !x && i < fe.length)) V.desc = joinDesc(String(V0.desc || ""), fe.map(x => x || " "));   // 막 추가한 빈 줄도 카드에 자리 표시
   if(teBusy){ teAgain = true; return; } teBusy = true;
@@ -497,7 +511,7 @@ async function teSave(){ if(!CAN_SAVE()){ teSay(LOCK()); return; }
   const featFail = r.ch.some(c => c.key === "desc") && !out.includes("✅ 특징"), keepFeat = TEFEAT.slice();
   teCur = keep; TEFEAT = null; teStart(); if(featFail) TEFEAT = keepFeat;
   V = JSON.parse(JSON.stringify(V0)); for(const k in keep){ const f = TEF.find(x => x[0] === k); if(f){ const v = f[3](keep[k]); if(v !== null) V[k] = v; } }
-  await teRedraw(); teSay(out.join("\n")); }
+  teDraftPut(); await teRedraw(); teSay(out.join("\n")); }
 function teToggle(ready){ let b = document.getElementById("tet"); if(!b){ b = document.createElement("button"); b.id = "tet"; b.type = "button"; b.textContent = "글자 편집";
     const e = document.getElementById("edt"); document.getElementById("bar").insertBefore(b, e ? e.nextSibling : document.getElementById("msg"));
     b.onclick = () => { if(!TEON) teStart(); else teStop(); b.classList.toggle("on", TEON); }; }
