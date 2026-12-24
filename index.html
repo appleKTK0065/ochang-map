@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>오창 매물 지도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -196,7 +196,6 @@ em.nph{font-style:normal;display:inline-block;margin-left:4px;padding:0 5px;bord
   .main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
   .side{border-left:none;border-top:1px solid var(--line);max-height:132px;padding-bottom:env(safe-area-inset-bottom,0px)}
 .side h2{display:none}.sqw{top:0}
-.side.sf{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 6px);bottom:auto;max-height:min(50vh,340px);z-index:70;border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.35)}
 }
 
 /* 공실보기: 네이버 부동산 진천·음성 원투룸/다가구 (형광 연두 = 원·투룸, 형광 노랑 = 다가구) */
@@ -468,7 +467,7 @@ function start(){
         <span class="a">${esc(g.addr)}${g.done&&!g.pos?' · 위치를 못 찾았습니다':''}${g.pos&&g.pos.approx?' · 근사 위치':''}</span>
         <span class="r">${g.vis.map(r=>`${esc(r.u||'')} ${fmt(r.d)}/${fmt(r.r)}`).join(' · ')}</span></button>`).join('');
   }
-  $('sq').addEventListener('input',renderList); (function(){ const sd=$('side'), mq=matchMedia('(max-width:760px)'); let bt; $('sq').addEventListener('focus',()=>{ clearTimeout(bt); if(mq.matches)sd.classList.add('sf'); }); $('sq').addEventListener('blur',()=>{ clearTimeout(bt); bt=setTimeout(()=>sd.classList.remove('sf'),350); }); sd.addEventListener('click',e=>{ if(e.target.closest('.grp')){ clearTimeout(bt); bt=setTimeout(()=>sd.classList.remove('sf'),50); } }); })(); $('sq').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const b=$('list').querySelector('.grp'); if(b)b.click(); } });
+  $('sq').addEventListener('input',renderList); $('sq').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); const b=$('list').querySelector('.grp'); if(b)b.click(); } });
   $('list').onclick=e=>{ const b=e.target.closest('.grp'); if(!b)return; const g=G.find(x=>x.addr===b.dataset.a);
     if(g&&g.pos){ if(!pinsOn)setPins(true,false); map.setLevel(Math.min(map.getLevel(),3)); open(g); } };
 
