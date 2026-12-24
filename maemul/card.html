@@ -434,8 +434,8 @@ function teStart(){ TEF = TF(); TEFEAT0 = featsOf(V0.desc); if(!TEFEAT) TEFEAT =
   bar.hidden = false;
   bar.querySelector("[data-a=undo]").onclick = () => { teCur = {}; TEFEAT = TEFEAT0.slice(); teClose(); V = JSON.parse(JSON.stringify(V0)); teRedraw("되돌렸어요 (시트는 안 바뀜)"); };
   bar.querySelector("[data-a=add]").onclick = () => { if(TEFEAT.length >= 4){ teSay("특징은 카드에 4줄까지 보여요"); return; } TEFEAT.push(""); teOpen("f" + (TEFEAT.length - 1)); };
-  bar.querySelector("[data-a=save]").onclick = () => teSave().catch(e => teSay("저장 못 함: " + e.message));
-  teBoxes(); teDraftOffer(); if(!CAN_SAVE()) teSay("카드의 글자를 눌러 고치세요. 쓴 글은 이 기기에 보관돼요. 같은 매물 카드를 다시 열면 '불러오기'"); }
+  bar.querySelector("[data-a=save]").onclick = () => teSaveOnce();
+  teBoxes(); teDraftOffer(); teCnt(); if(!CAN_SAVE()) teSay("카드의 글자를 눌러 고치세요. 쓴 글은 이 기기에 보관돼요. 같은 매물 카드를 다시 열면 '불러오기'"); }
 // 쓰던 글 임시 보관(이 기기 브라우저): 시트 창 연결이 끊겨 저장이 안 돼도 글이 안 날아가게. 같은 매물 카드를 다시 열면 '불러오기'
 const DKEY = () => "teDraft_" + (V0.id || "");
 function teDraftPut(){ try { const r = teChanges(); if(r.err || !r.ch.length){ localStorage.removeItem(DKEY()); return; } localStorage.setItem(DKEY(), JSON.stringify({ts: Date.now(), teCur, feat: TEFEAT})); } catch(e){} }
@@ -499,7 +499,11 @@ function teChanges(){ const ch = [];   // 화면 글자를 안 바꾼 칸은 보
   if(JSON.stringify(fe) !== JSON.stringify(TEFEAT0)) ch.push({key: "desc", lab: "특징", value: joinDesc(String(V0.desc || ""), fe)});
   return {ch}; }
 let teBusy = false, teAgain = false;
-async function tePreview(live){ const r = teChanges(); if(r.err){ teSay(r.err); return; } teDraftPut();
+// 글자 저장 버튼에 바뀐 칸 수 표시, 저장 중 두 번 눌러도 한 번만
+let TESAVING = false;
+function teCnt(){ const b = teBar() && teBar().querySelector("[data-a=save]"); if(!b) return; let n = 0; try { const r = teChanges(); n = r.err ? 0 : r.ch.length; } catch(e){} b.textContent = n ? `글자 저장(${n}칸)` : "글자 저장"; }
+async function teSaveOnce(){ if(TESAVING) return; TESAVING = true; try { await teSave(); } catch(e){ teSay("저장 못 함: " + e.message); } finally { TESAVING = false; teCnt(); } }
+async function tePreview(live){ teCnt(); const r = teChanges(); if(r.err){ teSay(r.err); return; } teDraftPut();
   V = JSON.parse(JSON.stringify(V0)); for(const c of r.ch) V[c.key] = c.value;
   const fe = TEFEAT.map(x => x.trim()); if(fe.some((x, i) => !x && i < fe.length)) V.desc = joinDesc(String(V0.desc || ""), fe.map(x => x || " "));   // 막 추가한 빈 줄도 카드에 자리 표시
   if(teBusy){ teAgain = true; return; } teBusy = true;
@@ -541,8 +545,7 @@ function teFinal(rid, d){ const p = TEPEND[rid]; if(!p) return; delete TEPEND[ri
   V = JSON.parse(JSON.stringify(V0)); if(TEON){ teCur = {}; TEFEAT = null; teStart(); } teSay(`✘ 안 들어갔어요: ${why}`); teRedraw();   // 고치던 칸도 시트 값으로
   const b = teFinShow(`✘ 안 들어갔어요: ${esc(why)} <button type=button data-r style="margin-left:6px">다시 저장</button>`, false);
   b.querySelector("[data-r]").onclick = async () => { b.remove(); if(!CAN_SAVE()){ teSay(LOCK()); return; }
-    if(!await edConfirm(`${V0.id || ""} 다시 저장:\n` + bad.map(c => `· ${c.lab}: ${String(V0[c.key] ?? "") || "(빈칸)"} → ${c.value || "(빈칸)"}`).join("\n").slice(0, 900))) return;
-    const out = []; await tePcSave(bad, out); TEACC = false; teSay(out.join("\n")); teFinShow(esc(out.join(" ")), out.some(x => /📨|✅/.test(x))); await teRedraw(); }; }
+    if(TESAVING) return; TESAVING = true; const out = []; try { await tePcSave(bad, out); } finally { TESAVING = false; } TEACC = false; teSay(out.join("\n")); teFinShow(esc(out.join(" ")), out.some(x => /📨|✅/.test(x))); await teRedraw(); }; }
 addEventListener("message", e => { if(e.origin === EDAPI && e.data && e.data.type === "cardTextResult" && e.data.stage === "final") teFinal(e.data.rid, e.data.d); });
 async function tePollFinal(rid, job){ const t0 = Date.now(); let d = null;   // 직접 닿을 때(PCSAVE): 카드가 결과를 물어봄
   while(Date.now() - t0 < 150000){ await new Promise(r => setTimeout(r, 1000)); try { d = await (await fetchT(EDAPI + "/text_result?job=" + encodeURIComponent(job), {}, 5000)).json(); } catch(e){ continue; } if(d.state === "done") break; }
@@ -579,7 +582,7 @@ async function teSave(){ if(!CAN_SAVE()){ teSay(LOCK()); return; }
   const sh = document.getElementById("tes"); if(sh && !sh.hidden){ sh.querySelectorAll("input[data-k]").forEach(i => teCur[i.dataset.k] = i.value); sh.querySelectorAll("input[data-ft]").forEach(i => TEFEAT[+i.dataset.ft] = i.value); }
   const r = teChanges(); if(r.err){ teSay(r.err); return; } if(!r.ch.length){ teSay("바뀐 칸이 없어요"); return; }
   if(!window.opener && IS_PHONE){ teDraftPut(); teSay(PHONE_MSG); return; }   // 폰에서 연 카드: PC(127.0.0.1)에 못 닿으니 기다리지 않고 바로 안내. 시트 창과 이어진 길은 그대로
-  if(!await edConfirm(`${V0.id || ""} 시트에 저장:\n` + r.ch.map(c => `· ${c.lab}: ${String(V0[c.key] ?? "") || "(빈칸)"} → ${c.value || "(빈칸)"}`).join("\n").slice(0, 900))) return;
+  // 확인 창 없이 바로 저장(사장님 2026-12-24 승인). 실패하면 알림·다시 저장·보관 글로 복구
   teClose(); teBar().querySelectorAll("button").forEach(b => b.disabled = true); const out = [];
   if(!window.opener){ await tePcSave(r.ch, out); }
   else for(const c of r.ch){ teSay(`저장 중... ${c.lab}`); const d = await teSend(c, "ce_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
