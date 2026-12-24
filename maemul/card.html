@@ -33,6 +33,13 @@ body{font-family:'CardKR','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo
 #te .act{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} #te .act button{font-size:15px;font-weight:700;padding:9px 14px;border-radius:9px;border:0;background:#e4e8ef}
 #te .act button.s{background:#1f8a3b;color:#fff} #te .act button:disabled{opacity:.45} #tem{font-size:13px;font-weight:700;color:#1f6f35;white-space:pre-line;margin-top:4px}
 #te .act .lk{flex-basis:100%;font-size:13px;font-weight:800;color:#b02a2a;line-height:1.35} #te .warn{font-size:13px;color:#b02a2a;font-weight:700;margin-bottom:4px}
+#teb{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px} #teb[hidden]{display:none} #teb button{font-size:15px;font-weight:800;padding:9px 14px;border-radius:9px;border:0;background:#e4e8ef;min-height:42px} #teb button.s{background:#1f8a3b;color:#fff} #teb button:disabled{opacity:.45}
+#teb .lk{flex-basis:100%;font-size:13px;font-weight:800;color:#b02a2a;line-height:1.35} #teb #tem{flex-basis:100%;font-size:13px;font-weight:700;color:#1f6f35;white-space:pre-line;min-height:18px}
+.teb{position:absolute;border:2px dashed rgba(29,79,191,.55);background:rgba(29,79,191,.06);border-radius:6px;cursor:pointer;z-index:5} .teb.on{border:3px solid #1d4fbf;background:rgba(29,79,191,.14)}
+#tes{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#fff;border-top:2px solid #1d4fbf;box-shadow:0 -6px 18px rgba(0,0,0,.18);padding:10px 12px calc(10px + env(safe-area-inset-bottom));max-height:60vh;overflow:auto} #tes[hidden]{display:none}
+#tes .th{font-size:15px;font-weight:800;margin-bottom:6px} #tes .tl{display:block;font-size:14px;font-weight:800;margin:6px 0 2px} #tes .tl small{font-weight:500;color:#666}
+#tes .f{display:flex} #tes input{flex:1;min-width:0;font-size:17px;padding:10px;border:1.5px solid #99a;border-radius:9px} #tes input.ch{border-color:#1f8a3b;background:#effaf1}
+#tes .tb2{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} #tes .tb2 button{font-size:15px;font-weight:800;padding:9px 12px;border-radius:9px;border:0;background:#e4e8ef;min-height:42px} #tes .tb2 button.s{background:#1d4fbf;color:#fff;margin-left:auto} #tes .tb2 button:disabled{opacity:.4}
 #bar button#tet{padding-left:12px;padding-right:12px;border-color:#1d4fbf;color:#1d4fbf} #bar button#tet.on{background:#1d4fbf;color:#fff}
 #edm{flex-basis:100%;font-size:13px;font-weight:700;color:#1f6f35;min-height:18px}
 .hlb{position:absolute;outline:4px solid #e03131;outline-offset:-4px;background:rgba(224,49,49,.35);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;border-radius:6px;pointer-events:none;text-align:center}
@@ -59,7 +66,7 @@ const Q = new URLSearchParams(location.hash.length > 1 ? location.hash.slice(1) 
 let V = {}; try { V = JSON.parse(Q.get("v") || "{}"); } catch(e) {}
 const NOPHOTO = Q.has("nophoto");
 const EDIT = Q.get("edit") === "1";   // 끝에 &edit=1 일 때만 사진 제거 버튼(카드 그림에는 안 들어감)
-let EDP = null, EDS = null, IDS = [], FO = null, RECTS = {}, SAT0 = null, SATF = {};   // EDP=편집한 사진 목록 [{id|path, data}], EDS=위성도 편집 'remove'|{ref,data}
+let TRECTS = {}; let EDP = null, EDS = null, IDS = [], FO = null, RECTS = {}, SAT0 = null, SATF = {};   // EDP=편집한 사진 목록 [{id|path, data}], EDS=위성도 편집 'remove'|{ref,data}
 addEventListener("hashchange", () => location.reload());
 
 const esc = s => String(s ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -100,10 +107,11 @@ function cardHtml(v, photos, sat, satLeft){
   if(satLeft && sat) sat=null;
   const lab={"매매":"매매가","월세":"보증금 / 월세"};
   const ppTxt=!land?"":(v.pp!==undefined&&v.pp!==null?String(v.pp).trim():((()=>{const P=parseFloat(String(v.price??"").replace(/,/g,"")),L=parseFloat(String(v.land??"").replace(/,/g,"")); if(!(P>0&&L>0))return ""; const q=P/L; return "평당 "+(q>=10?Math.round(q).toLocaleString("en-US"):q.toFixed(1))+"만원";})()));
-  const pr=prices.map(([k,p],i)=>`<div class=pr><small>${lab[k]||k}</small>${E(p)}${(i===0&&ppTxt)?`<small class=pp>(${esc(ppTxt.replace(/^\(|\)$/g,""))})</small>`:""}</div>`).join("")||"<div class=pr>협의</div>";
+  const pr=prices.map(([k,p],i)=>`<div class=pr data-ek="${k==="매매"?"price":"deprent"}"><small>${lab[k]||k}</small>${E(p)}${(i===0&&ppTxt)?`<small class=pp>(${esc(ppTxt.replace(/^\(|\)$/g,""))})</small>`:""}</div>`).join("")||"<div class=pr>협의</div>";
   let kn=String(v.kwNote??"").trim(); if(["None","null"].includes(kn)) kn=""; kn=kn.replace(/^[() ]+|[() ]+$/g,"");
-  const rr=rows.map(([k,x])=>`<div class=r><span>${k}</span><b>${E(fmtRow(k,x))}${k==="전기"&&kn&&!land?`<small class=kn>(${esc(kn.replace(/kw/gi,"kW"))})</small>`:""}</b></div>`).join("");
-  const ff=feats.map((f,i)=>`<li><i>${i+1}</i><span class=lt>${E(f).replace(/\([^()]*\)/g, m => `<span class=nb>${m}</span>`)}</span></li>`).join("");
+  const EK={"입주":"moveIn","전기":"kwRaw","층고":"hRaw","호이스트":"hoist","준공":"built","지목":"kind","용도지역":"zoneRaw","중개대상물":"obj","거래형태":"deal"};
+  const rr=rows.map(([k,x])=>`<div class=r><span>${k}</span><b data-ek="${EK[k]||""}">${E(fmtRow(k,x))}${k==="전기"&&kn&&!land?`<small class=kn>(${esc(kn.replace(/kw/gi,"kW"))})</small>`:""}</b></div>`).join("");
+  const ff=feats.map((f,i)=>`<li data-ek="f${i}"><i>${i+1}</i><span class=lt>${E(f).replace(/\([^()]*\)/g, m => `<span class=nb>${m}</span>`)}</span></li>`).join("");
   const gp=land?null:groupParts(v.parts);
   const pts=land?"":(gp||parseParts(v.parts)).map(([n,a],i)=>`<div class=pt><small>${CIRC[i]} ${E(n)}</small><b>${E(a)}</b></div>`).join("");
   const jib=String(v.jibun||"").replace(/\s*\(.*/,""), sp=jib.split(/\s+/).filter(Boolean), ri=sp[0]||"", jn=sp.slice(1).join(" ");
@@ -112,7 +120,7 @@ function cardHtml(v, photos, sat, satLeft){
   const pub=!["private","priv"].includes(String(v.addrMode||"open").toLowerCase()), prov=CB.includes(sgg)?"충청북도 ":"";
   const [T1,T2,T3]=pub?[`${emd} ${ri}`.trim(),`${sgg} ${emd} ${ri}`.trim(),`${sgg} ${emd} ${full}`.trim()]:[sgg,prov+sgg,prov+sgg];
   const tag=mae&&!rent?"매매":(rent&&!mae?"임대":"매매·임대");
-  const featHtml=ff?`<div class="box feat"><b class=fl>특징</b><ul>${ff}</ul></div>`:"";
+  const featHtml=ff?`<div class="box feat" data-ek=feat><b class=fl>특징</b><ul>${ff}</ul></div>`:"";
 
   const bottom=(sat&&ph)?`<div class=bot><div class=bl>${featHtml}</div><div class="box satr"><img src="${sat}"></div></div>`:featHtml;
   const topImg=ph?`<div class="box ph n${Math.min(photos.length+((ph.startsWith('<img class=sl'))?1:0),3)}">${ph}</div>`:(sat?`<div class="box satbox"><img src="${sat}"></div>`:"");
@@ -141,9 +149,9 @@ li{display:flex;align-items:flex-start} .lt{flex:1;min-width:0;word-break:keep-a
 <div class="box top"><div class=tag>${tag}</div><div class=tt><b>${E(T1)} ${E(kind)}</b><div>${E(T2)}${String(v.locNote||"").trim() && !["None","null"].includes(String(v.locNote).trim()) ? " · " + esc(String(v.locNote).trim()) : ""}</div></div><div class=prs>${pr}</div></div>
 ${topImg}
 <div class=box><div class=grid><div>
-<div class=r><span>소재지</span><b>${E(T3)}</b></div>
-${land?"":`<div class=r style="display:block"><div style="display:flex;justify-content:space-between;align-items:center"><span>건물면적</span><b class=big>총 ${num(v.bldg)}</b></div>${pts?`<div class=pts>${pts}</div>`:""}</div>`}
-<div class=r><span>토지면적</span><b ${land?"class=big":""}>${num(v.land)}${(land&&parseFloat(v.land)>0)?`<small class=m2>(${Math.round(parseFloat(v.land)*3.3058).toLocaleString("en-US")}㎡)</small>`:""}</b></div>${land?`<div class=r><span>주변현황</span><b${String(v.around||"").length>14?" class=sm":""}>${E(v.around)}</b></div>`:""}</div><div>${rr}</div></div></div>
+<div class=r><span>소재지</span><b data-ek=addr>${E(T3)}</b></div>
+${land?"":`<div class=r style="display:block"><div style="display:flex;justify-content:space-between;align-items:center"><span>건물면적</span><b class=big data-ek=bldg>총 ${num(v.bldg)}</b></div>${pts?`<div class=pts>${pts}</div>`:""}</div>`}
+<div class=r><span>토지면적</span><b data-ek=land ${land?"class=big":""}>${num(v.land)}${(land&&parseFloat(v.land)>0)?`<small class=m2>(${Math.round(parseFloat(v.land)*3.3058).toLocaleString("en-US")}㎡)</small>`:""}</b></div>${land?`<div class=r><span>주변현황</span><b data-ek=around${String(v.around||"").length>14?" class=sm":""}>${E(v.around)}</b></div>`:""}</div><div>${rr}</div></div></div>
 ${bottom}
 </div></div>`;
 }
@@ -231,7 +239,8 @@ async function render(mode){
     const pis = [...st.querySelectorAll(".ph img")], POS = [["one"], ["L","R"], ["L","RT","RB"]][Math.min(pis.length,3) - 1] || [];
     pis.forEach((im, j) => { if(order[j] !== undefined) rs.push([order[j], POS[j], im.getBoundingClientRect()]); });
     st.querySelectorAll(".satr img, .satbox img").forEach(im => rs.push(["sat", "bot", im.closest(".box").getBoundingClientRect()]));
-    RECTS[mode] = rs.map(([k, pos, r]) => ({k, pos, x:(r.left-cr.left)/cr.width, y:(r.top-cr.top)/cr.height, w:r.width/cr.width, h:r.height/cr.height})); } catch(e){ console.error("사진 칸 위치", e); }
+    RECTS[mode] = rs.map(([k, pos, r]) => ({k, pos, x:(r.left-cr.left)/cr.width, y:(r.top-cr.top)/cr.height, w:r.width/cr.width, h:r.height/cr.height}));
+    TRECTS[mode] = [...st.querySelectorAll("[data-ek]")].filter(e => e.dataset.ek).map(e => { const r = e.getBoundingClientRect(); return {k: e.dataset.ek, x:(r.left-cr.left)/cr.width, y:(r.top-cr.top)/cr.height, w:r.width/cr.width, h:r.height/cr.height}; }); } catch(e){ console.error("사진 칸 위치", e); }
   const xml = new XMLSerializer().serializeToString(st.querySelector("#card"));
   const S = 1.5, W = 794, H = 1123;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W*S}" height="${H*S}" viewBox="0 0 ${W} ${H}">${A.fcss ? `<defs><style type="text/css">${A.fcss}</style></defs>` : ""}<foreignObject width="${W}" height="${H}">${xml}</foreignObject></svg>`;
@@ -359,7 +368,7 @@ function edToggle(ready){   // 저장/공유 줄의 '사진 편집' 버튼: 눌�
   b.disabled = !ready; b.title = ready ? "" : "카드를 만드는 중";
   if(ready && EDIT && edEl.hidden){ edButtons(); b.classList.add("on"); } }
 // ---- 글자 편집: 시트가 연 카드에서만 저장(카드 → 시트 창 postMessage, 시트가 자기 DB에 저장). 설계 C:\매물장버튼\카드글자저장_설계_20261224.md ----
-const TK = Q.get("tk") || "", TE = document.getElementById("te"), V0 = JSON.parse(JSON.stringify(V));   // V0 = 열릴 때 받은 시트 원래 값(expect)
+const TK = Q.get("tk") || "", V0 = JSON.parse(JSON.stringify(V));   // V0 = 열릴 때 받은 시트 원래 값(expect)
 const LOCK = () => {   // 저장이 잠기는 이유(없으면 ""): 시트 창 연결(opener) · 시트가 준 1회용 열쇠(#tk) · 매물 번호(id)
   if(!window.opener) return "시트 창과 연결이 없어요. 시트에서 '매물장 만들기'를 다시 눌러 열어 주세요";
   if(!TK || TK === "none") return "예전 시트 화면에서 연 카드예요. 시트 화면을 새로고침한 뒤 '매물장 만들기'를 다시 눌러 주세요";
@@ -400,25 +409,58 @@ const TF = () => { const land = isLand(), F = [];
   return F; };
 function toMan(t){ t = String(t || "").replace(/[,\s원]/g, ""); if(!t || t === "협의") return ""; const m = t.match(/^(?:(\d+(?:\.\d+)?)억)?(?:(\d+)만)?$/);
   if(m && (m[1] || m[2])) return String(Math.round((parseFloat(m[1] || 0) * 10000) + parseInt(m[2] || 0))); return /^\d+$/.test(t) ? t : null; }
-let TEF = null, TEFEAT = null, TEFEAT0 = null;
-function teBuild(){ TEF = TF(); TEFEAT0 = featsOf(V0.desc); if(!TEFEAT) TEFEAT = TEFEAT0.slice();
-  let h = CAN_SAVE() ? "" : `<div class=warn>${esc(LOCK())}</div>`;
-  h += TEF.map(([k, lab, disp]) => `<div class=f><label>${esc(lab)}</label><input data-k="${k}" value="${esc(teCur[k] ?? disp)}" data-d="${esc(disp)}"></div>`).join("");
-  h += `<h4>특징 (카드엔 앞 4줄)</h4>` + TEFEAT.map((t, i) => `<div class=f><label>${i + 1}</label><input data-ft="${i}" value="${esc(t)}"><button class=fb data-up="${i}" ${i ? "" : "disabled"}>▲</button><button class=fb data-dn="${i}" ${i < TEFEAT.length - 1 ? "" : "disabled"}>▼</button><button class=fb data-del="${i}">✕</button></div>`).join("");
-  h += TEFEAT.length < 4 ? `<button class=fb data-add=1 style="width:auto;padding:0 12px">+ 줄 추가</button>` : "";
-  h += `<div class=act><button data-a=pv>카드에 보기</button><button data-a=undo>되돌리기</button><button class=s data-a=save ${CAN_SAVE() ? "" : "disabled"}>저장</button>${CAN_SAVE() ? "" : `<span class=lk>🔒 ${esc(LOCK())}</span>`}</div><div id=tem></div>`;   // 잠긴 이유는 버튼 바로 옆(안내 문구 #tem 이 덮어쓰지 않음)
-  TE.innerHTML = h; TE.hidden = false;
-  TE.querySelectorAll("input[data-k]").forEach(i => { i.classList.toggle("ch", i.value !== i.dataset.d); i.oninput = () => { teCur[i.dataset.k] = i.value; i.classList.toggle("ch", i.value !== i.dataset.d); }; });   // 칸을 고칠 때마다 다시 그리면 화면이 움직여 저장 버튼 누름이 빗나감 → '카드에 보기'로
-  TE.querySelectorAll("input[data-ft]").forEach(i => { i.oninput = () => { TEFEAT[+i.dataset.ft] = i.value; }; });
-  TE.querySelectorAll("[data-up],[data-dn],[data-del],[data-add]").forEach(b => b.onclick = () => { const d = b.dataset;
-    if(d.add) TEFEAT.push(""); else if(d.del !== undefined) TEFEAT.splice(+d.del, 1);
-    else { const i = +(d.up ?? d.dn), j = d.up !== undefined ? i - 1 : i + 1; [TEFEAT[i], TEFEAT[j]] = [TEFEAT[j], TEFEAT[i]]; }
-    teBuild(); tePreview(); });
-  TE.querySelector("[data-a=pv]").onclick = () => tePreview();
-  TE.querySelector("[data-a=undo]").onclick = () => { teCur = {}; TEFEAT = null; V = JSON.parse(JSON.stringify(V0)); teBuild(); teRedraw("되돌렸어요 (시트는 안 바뀜)"); };
-  TE.querySelector("[data-a=save]").onclick = () => teSave().catch(e => teSay("저장 못 함: " + e.message)); }
-let teCur = {};
+let TEF = null, TEFEAT = null, TEFEAT0 = null, teCur = {}, TEON = false, TEKEY = null;
+// 누른 글자 → 고칠 시트 칸들
+const GROUP = k => ({price: ["price"].concat(isLand() && V0.pp !== undefined && V0.pp !== null ? ["pp"] : []), deprent: ["dep", "rent"], addr: ["sgg", "emd", "jibun"], kwRaw: ["kwRaw", "kwNote"]}[k] || [k]);
+const HINT = {price: "만원 단위 숫자 또는 '5억 9000만'", dep: "만원 단위 (예: 3000 또는 3천만 → 3000)", rent: "만원 단위 (예: 200)", bldg: "숫자만 (평)", land: "숫자만 (평)", built: "날짜 2019-05-01", hRaw: "예: 9 또는 처마 9m", kwRaw: "예: 75kW", jibun: "리와 지번 (예: 사양리 343)"};
+const teBar = () => document.getElementById("teb");
 function teSay(t){ const m = document.getElementById("tem"); if(m) m.textContent = t; }
+function teStart(){ TEF = TF(); TEFEAT0 = featsOf(V0.desc); if(!TEFEAT) TEFEAT = TEFEAT0.slice(); TEON = true;
+  let bar = teBar(); if(!bar){ bar = document.createElement("div"); bar.id = "teb"; document.getElementById("wrap").before(bar); }
+  bar.innerHTML = `<button data-a=undo>되돌리기</button><button data-a=add>+ 특징 줄</button><button class=s data-a=save ${CAN_SAVE() ? "" : "disabled"}>저장</button>`
+    + (CAN_SAVE() ? "" : `<span class=lk>🔒 ${esc(LOCK())}</span>`) + `<div id=tem>카드의 글자를 눌러 고치세요 (점선 칸)</div>`;
+  bar.hidden = false;
+  bar.querySelector("[data-a=undo]").onclick = () => { teCur = {}; TEFEAT = TEFEAT0.slice(); teClose(); V = JSON.parse(JSON.stringify(V0)); teRedraw("되돌렸어요 (시트는 안 바뀜)"); };
+  bar.querySelector("[data-a=add]").onclick = () => { if(TEFEAT.length >= 4){ teSay("특징은 카드에 4줄까지 보여요"); return; } TEFEAT.push(""); teOpen("f" + (TEFEAT.length - 1)); };
+  bar.querySelector("[data-a=save]").onclick = () => teSave().catch(e => teSay("저장 못 함: " + e.message));
+  teBoxes(); }
+function teStop(){ TEON = false; teClose(); const b = teBar(); if(b) b.hidden = true; document.querySelectorAll(".teb").forEach(e => e.remove()); }
+// 카드 그림 위 점선 칸(누르면 그 자리 고치기). 그림 밖 화면에만 있어 저장·공유 이미지에는 안 들어감
+function teBoxes(){ document.querySelectorAll(".teb").forEach(e => e.remove()); if(!TEON || !outEl.naturalWidth) return;
+  const W = outEl.clientWidth, H = outEl.clientHeight, sc = Math.min(W / outEl.naturalWidth, H / outEl.naturalHeight);
+  const dw = outEl.naturalWidth * sc, dh = outEl.naturalHeight * sc, ox = outEl.offsetLeft + (W - dw) / 2, oy = outEl.offsetTop + (H - dh) / 2;
+  const rs = (TRECTS.open || []).filter(x => x.k !== "feat" || !(TRECTS.open || []).some(y => /^f\d$/.test(y.k)) || true);
+  for(const x of rs){ if(x.k === "feat") continue; const d = document.createElement("div"); d.className = "teb" + (x.k === TEKEY || (TEKEY && GROUP(TEKEY).includes(x.k)) ? " on" : "");
+    const pad = 3; d.style.cssText = `left:${ox + x.x*dw - pad}px;top:${oy + x.y*dh - pad}px;width:${x.w*dw + 2*pad}px;height:${x.h*dh + 2*pad}px`;
+    d.onclick = e => { e.stopPropagation(); teOpen(x.k); }; document.getElementById("wrap").appendChild(d); } }
+addEventListener("resize", () => { if(TEON) teBoxes(); });
+// 아래쪽 고치기 칸(키보드가 올라오면 그 위로)
+function teSheet(){ let sh = document.getElementById("tes"); if(!sh){ sh = document.createElement("div"); sh.id = "tes"; document.body.appendChild(sh); } return sh; }
+function tePlace(){ const sh = document.getElementById("tes"); if(!sh || sh.hidden) return; const vv = window.visualViewport;
+  sh.style.bottom = vv ? Math.max(0, innerHeight - vv.height - vv.offsetTop) + "px" : "0px"; }
+if(window.visualViewport){ visualViewport.addEventListener("resize", tePlace); visualViewport.addEventListener("scroll", tePlace); }
+function teClose(){ const sh = document.getElementById("tes"); if(sh) sh.hidden = true; TEKEY = null; if(TEON) teBoxes(); }
+let teT = null; const teLive = () => { clearTimeout(teT); teT = setTimeout(() => tePreview(true), 350); };   // 치는 즉시(한글 조합 중 글자 포함) 카드에 반영
+function teOpen(k){ TEKEY = k; const sh = teSheet(); let h = "";
+  if(/^f\d$/.test(k)){ const i = +k.slice(1); if(i >= TEFEAT.length) TEFEAT[i] = "";
+    h = `<div class=th>특징 ${i + 1}번 줄</div><div class=f><input data-ft="${i}" value="${esc(TEFEAT[i])}" placeholder="특징을 쓰세요"></div>
+      <div class=tb2><button data-up ${i ? "" : "disabled"}>▲ 위로</button><button data-dn ${i < TEFEAT.length - 1 ? "" : "disabled"}>▼ 아래로</button><button data-del>× 줄 삭제</button>${TEFEAT.length < 4 ? "<button data-add>+ 아래에 줄 추가</button>" : ""}<button class=s data-ok>완료</button></div>`; }
+  else { const fs = GROUP(k).map(g => TEF.find(f => f[0] === g)).filter(Boolean);
+    if(!fs.length){ teSay("이 글자는 계산된 값이라 직접 못 고쳐요"); return; }
+    h = fs.map(([kk, lab, disp]) => `<label class=tl>${esc(lab)}${HINT[kk] ? ` <small>${esc(HINT[kk])}</small>` : ""}</label><div class=f><input data-k="${kk}" value="${esc(teCur[kk] ?? disp)}" data-d="${esc(disp)}" placeholder="비어 있음"></div>`).join("")
+      + `<div class=tb2><button data-undo1>이 칸 되돌리기</button><button class=s data-ok>완료</button></div>`; }
+  sh.innerHTML = h; sh.hidden = false; tePlace(); teBoxes();
+  sh.querySelectorAll("input[data-k]").forEach(i => { i.classList.toggle("ch", i.value !== i.dataset.d); i.addEventListener("input", () => { teCur[i.dataset.k] = i.value; i.classList.toggle("ch", i.value !== i.dataset.d); teLive(); }); });
+  sh.querySelectorAll("input[data-ft]").forEach(i => { i.addEventListener("input", () => { TEFEAT[+i.dataset.ft] = i.value; teLive(); }); i.addEventListener("compositionend", () => { TEFEAT[+i.dataset.ft] = i.value; teLive(); }); });
+  sh.querySelectorAll("input[data-k]").forEach(i => i.addEventListener("compositionend", () => { teCur[i.dataset.k] = i.value; teLive(); }));
+  const q = sel => sh.querySelector(sel), fi = /^f\d$/.test(k) ? +k.slice(1) : -1;
+  q("[data-ok]").onclick = () => { teClose(); tePreview(); };
+  if(q("[data-undo1]")) q("[data-undo1]").onclick = () => { GROUP(k).forEach(g => delete teCur[g]); teOpen(k); tePreview(); };
+  if(q("[data-up]")) q("[data-up]").onclick = () => { [TEFEAT[fi - 1], TEFEAT[fi]] = [TEFEAT[fi], TEFEAT[fi - 1]]; teOpen("f" + (fi - 1)); tePreview(); };
+  if(q("[data-dn]")) q("[data-dn]").onclick = () => { [TEFEAT[fi + 1], TEFEAT[fi]] = [TEFEAT[fi], TEFEAT[fi + 1]]; teOpen("f" + (fi + 1)); tePreview(); };
+  if(q("[data-del]")) q("[data-del]").onclick = () => { TEFEAT.splice(fi, 1); teClose(); tePreview(); };
+  if(q("[data-add]")) q("[data-add]").onclick = () => { TEFEAT.splice(fi + 1, 0, ""); teOpen("f" + (fi + 1)); };
+  const first = sh.querySelector("input"); if(first){ first.focus(); try { first.setSelectionRange(first.value.length, first.value.length); } catch(e){} } }
 function teChanges(){ const ch = [];   // 화면 글자를 안 바꾼 칸은 보내지 않음(면적 반올림 손실 방지)
   for(const [k, lab, disp, back] of TEF){ if(!(k in teCur) || teCur[k] === disp) continue; const v = back(teCur[k]);
     if(v === null) return {err: `${lab}: '${teCur[k]}' 을(를) 숫자로 못 읽었어요 (예: 5억 9,000만원)`};
@@ -427,28 +469,38 @@ function teChanges(){ const ch = [];   // 화면 글자를 안 바꾼 칸은 보
   const fe = TEFEAT.map(x => x.trim()).filter(Boolean);
   if(JSON.stringify(fe) !== JSON.stringify(TEFEAT0)) ch.push({key: "desc", lab: "특징", value: joinDesc(String(V0.desc || ""), fe)});
   return {ch}; }
-function tePreview(){ const r = teChanges(); if(r.err){ teSay(r.err); return; }
-  V = JSON.parse(JSON.stringify(V0)); for(const c of r.ch) V[c.key] = c.value; teRedraw(r.ch.length ? `카드에 반영해 봤어요 (${r.ch.map(c => c.lab).join(", ")}). 저장해야 시트에 들어가요` : "바뀐 칸이 없어요"); }
+let teBusy = false, teAgain = false;
+async function tePreview(live){ const r = teChanges(); if(r.err){ teSay(r.err); return; }
+  V = JSON.parse(JSON.stringify(V0)); for(const c of r.ch) V[c.key] = c.value;
+  const fe = TEFEAT.map(x => x.trim()); if(fe.some((x, i) => !x && i < fe.length)) V.desc = joinDesc(String(V0.desc || ""), fe.map(x => x || " "));   // 막 추가한 빈 줄도 카드에 자리 표시
+  if(teBusy){ teAgain = true; return; } teBusy = true;
+  try { await teRedraw(r.ch.length ? `바뀐 칸: ${r.ch.map(c => c.lab).join(", ")} · 저장해야 시트에 들어가요` : "바뀐 칸이 없어요"); } finally { teBusy = false; }
+  if(teAgain){ teAgain = false; tePreview(live); } }
 async function teRedraw(t){ for(const k in CACHE) delete CACHE[k]; shown = null; const b = await blobFor("open"); showOut(b); await new Promise(r => outEl.complete ? r() : outEl.onload = r);
-  if(!edEl.hidden) edButtons(); teSay(t || ""); blobFor("private"); }
+  if(!edEl.hidden) edButtons(); if(TEON) teBoxes(); if(t !== undefined) teSay(t); blobFor("private"); }
 function teSend(c, reqId){ return new Promise(res => { let done = false, tries = 0;
   const on = e => { const d = e.data; if(!d || d.type !== "cardEditResult" || d.reqId !== reqId || e.source !== window.opener) return; done = true; removeEventListener("message", on); res(d); };
   addEventListener("message", on);
-  const go = () => { if(done) return; if(tries++ >= 2){ removeEventListener("message", on); res({ok: false, error: "시트가 답하지 않아요(시트 창이 닫혔거나 새 버전이 아님)"}); return; }
+  const go = () => { if(done) return; if(tries++ >= 2){ removeEventListener("message", on); res({ok: false, error: "시트가 답하지 않아요(시트 창이 닫혔거나 새로고침이 필요해요)"}); return; }
     try { window.opener.postMessage({type: "cardEdit", tk: TK, reqId, id: V0.id || "", key: c.key, expect: String(V0[c.key] ?? ""), value: c.value}, "*"); } catch(e){ res({ok: false, error: "시트 창에 못 보냄"}); return; }
     setTimeout(go, 5000); };   // 5초 안에 답 없으면 같은 reqId 로 1번 다시
   go(); }); }
 async function teSave(){ if(!CAN_SAVE()){ teSay(LOCK()); return; }
+  const a = document.activeElement; if(a && a.blur) a.blur();   // 마지막에 친 글(조합 중 한글 포함)까지 넣고 저장
+  const sh = document.getElementById("tes"); if(sh && !sh.hidden){ sh.querySelectorAll("input[data-k]").forEach(i => teCur[i.dataset.k] = i.value); sh.querySelectorAll("input[data-ft]").forEach(i => TEFEAT[+i.dataset.ft] = i.value); }
   const r = teChanges(); if(r.err){ teSay(r.err); return; } if(!r.ch.length){ teSay("바뀐 칸이 없어요"); return; }
   if(!await edConfirm(`${V0.id || ""} 시트에 저장:\n` + r.ch.map(c => `· ${c.lab}: ${String(V0[c.key] ?? "") || "(빈칸)"} → ${c.value || "(빈칸)"}`).join("\n").slice(0, 900))) return;
-  TE.querySelectorAll("button").forEach(b => b.disabled = true); const out = [];
+  teClose(); teBar().querySelectorAll("button").forEach(b => b.disabled = true); const out = [];
   for(const c of r.ch){ teSay(`저장 중... ${c.lab}`); const d = await teSend(c, "ce_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
     if(d.ok){ V0[c.key] = c.value; out.push(`✅ ${c.lab}`); } else if(d.conflict) out.push(`⚠ ${c.lab}: 시트가 그사이 바뀌었어요 (지금 시트 값: ${d.cur ?? ""}). 덮어쓰지 않았어요`); else out.push(`✘ ${c.lab}: ${d.error || "저장 안 됨"}`); }
-  teCur = {}; TEFEAT = null; V = JSON.parse(JSON.stringify(V0)); for(const c of r.ch) if(!out.some(x => x.startsWith("✅ " + c.lab))) delete teCur[c.key];
-  teBuild(); await teRedraw(); teSay(out.join("\n")); }
+  const keep = {}; for(const c of r.ch) if(!out.includes("✅ " + c.lab) && c.key !== "desc" && c.key in teCur) keep[c.key] = teCur[c.key];   // 저장 안 된 칸은 입력한 글 그대로 둠
+  const featFail = r.ch.some(c => c.key === "desc") && !out.includes("✅ 특징"), keepFeat = TEFEAT.slice();
+  teCur = keep; TEFEAT = null; teStart(); if(featFail) TEFEAT = keepFeat;
+  V = JSON.parse(JSON.stringify(V0)); for(const k in keep){ const f = TEF.find(x => x[0] === k); if(f){ const v = f[3](keep[k]); if(v !== null) V[k] = v; } }
+  await teRedraw(); teSay(out.join("\n")); }
 function teToggle(ready){ let b = document.getElementById("tet"); if(!b){ b = document.createElement("button"); b.id = "tet"; b.type = "button"; b.textContent = "글자 편집";
     const e = document.getElementById("edt"); document.getElementById("bar").insertBefore(b, e ? e.nextSibling : document.getElementById("msg"));
-    b.onclick = () => { const on = TE.hidden; if(on) teBuild(); else TE.hidden = true; b.classList.toggle("on", on); }; }
+    b.onclick = () => { if(!TEON) teStart(); else teStop(); b.classList.toggle("on", TEON); }; }
   b.disabled = !ready; }
 btnSv.onclick = () => { doSave().catch(e => say("저장하지 못했습니다")); };
 btnSh.onclick = () => { doShare().catch(e => say("공유하지 못했습니다")); };
