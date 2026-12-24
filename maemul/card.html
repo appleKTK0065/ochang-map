@@ -436,7 +436,8 @@ const DKEY = () => "teDraft_" + (V0.id || "");
 function teDraftPut(){ try { const r = teChanges(); if(r.err || !r.ch.length){ localStorage.removeItem(DKEY()); return; } localStorage.setItem(DKEY(), JSON.stringify({ts: Date.now(), teCur, feat: TEFEAT})); } catch(e){} }
 function teDraftGet(){ try { const d = JSON.parse(localStorage.getItem(DKEY()) || "null"); if(!d || Date.now() - d.ts > 7 * 864e5){ localStorage.removeItem(DKEY()); return null; } return d; } catch(e){ return null; } }
 let teDraftAsked = false;
-function teDraftOffer(){ if(teDraftAsked || !V0.id) return; teDraftAsked = true; const d = teDraftGet(); if(!d) return; const bar = teBar(); if(!bar) return;
+function teDraftOffer(){ if(teDraftAsked || !V0.id) return; teDraftAsked = true; const d = teDraftGet(); if(!d) return;
+  { const sc = teCur, sf = TEFEAT; teCur = Object.assign({}, d.teCur || {}); TEFEAT = Array.isArray(d.feat) ? d.feat.slice(0, 4) : sf; const r = teChanges(); teCur = sc; TEFEAT = sf; if(!r.err && !r.ch.length){ try { localStorage.removeItem(DKEY()); } catch(e){} return; } }   // 이미 시트에 들어간 글이면 안 물음 const bar = teBar(); if(!bar) return;
   const w = document.createElement("div"); w.id = "tedr"; const tm = new Date(d.ts); w.innerHTML = `📝 ${tm.getMonth() + 1}/${tm.getDate()} ${String(tm.getHours()).padStart(2, "0")}:${String(tm.getMinutes()).padStart(2, "0")}에 쓰다 저장 못 한 글이 있어요 <button data-dl>불러오기</button><button data-dx>버리기</button>`;
   bar.appendChild(w);
   w.querySelector("[data-dl]").onclick = () => { teCur = Object.assign({}, d.teCur || {}); if(Array.isArray(d.feat)) TEFEAT = d.feat.slice(0, 4); w.remove(); tePreview(); };
@@ -519,19 +520,24 @@ function tePcRelay(body, onWait){ return new Promise(res => { let w = null, star
   if(!w){ end({state: "done", ok: false, msg: "저장 창이 막혔어요. 주소창 오른쪽의 팝업 차단 표시에서 허용해 주세요"}); return; }
   t1 = setTimeout(() => { if(!started) end({state: "done", ok: false, msg: "이 PC 의 저장 프로그램이 꺼져 있어요(127.0.0.1:8766). 쓴 글은 이 기기에 보관돼요"}); }, 15000);
   t2 = setTimeout(() => end({state: "timeout"}), 200000); }); }
+let TEACC = false;   // 이번 저장이 '접수'로 끝났는지(쓴 글 보관을 지우지 않음)
 async function tePcSave(chs, out){ const t0 = Date.now();
   const say2 = s => teSay(`시트에 저장 중... ${s}초 (보통 20~40초)`); const tick = setInterval(() => say2(Math.round((Date.now() - t0) / 1000)), 1000); say2(0);
   try {
-    const body = {id: V0.id || "", t: +(Q.get("t") || 0), rid: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    const body = {acc: 1, id: V0.id || "", t: +(Q.get("t") || 0), rid: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       ch: chs.map(c => ({key: c.key, expect: String(V0[c.key] ?? ""), value: c.value, reqId: "cp_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)}))};
     let d = null;
     if(PCSAVE){
       const s = await (await fetchT(EDAPI + "/text_save", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}, 10000)).json();
       if(!s.ok) d = {state: "done", ok: false, msg: s.msg};
+      else if(s.accepted) d = {state: "done", accepted: true, job: s.job, eta: s.eta};
       else while(Date.now() - t0 < 180000){ await new Promise(r => setTimeout(r, 2000));
         try { d = await (await fetchT(EDAPI + "/text_result?job=" + encodeURIComponent(s.job), {}, 5000)).json(); } catch(e){ continue; }
         if(d.state === "done") break; }
     } else d = await tePcRelay(body, () => {});
+    if(d && d.accepted){   // 접수: 뒤에서 저장(보통 10초 안팎). '저장됐어요'라고 쓰지 않음. 쓴 글은 이 기기에 남겨 둠(안 되면 Windows 알림)
+      for(const c of chs) V0[c.key] = c.value;
+      out.push(`📨 접수됐어요 (${chs.map(c => c.lab).join(", ")}). 목록에는 ${d.eta || 10}초쯤 뒤 들어가요. 안 되면 PC 에 Windows 알림이 떠요`); TEACC = true; return; }
     if(!d || d.state !== "done"){ chs.forEach(c => out.push(`✘ ${c.lab}: 저장 결과를 못 받았어요(3분 넘음). 시트에서 확인해 주세요`)); return; }
     const res = d.res || [];
     for(const c of chs){ const x = res.find(y => y.key === c.key);
@@ -554,7 +560,7 @@ async function teSave(){ if(!CAN_SAVE()){ teSay(LOCK()); return; }
   const featFail = r.ch.some(c => c.key === "desc") && !out.includes("✅ 특징"), keepFeat = TEFEAT.slice();
   teCur = keep; TEFEAT = null; teStart(); if(featFail) TEFEAT = keepFeat;
   V = JSON.parse(JSON.stringify(V0)); for(const k in keep){ const f = TEF.find(x => x[0] === k); if(f){ const v = f[3](keep[k]); if(v !== null) V[k] = v; } }
-  teDraftPut(); await teRedraw(); teSay(out.join("\n")); }
+  if(!TEACC) teDraftPut(); TEACC = false; teSay(out.join("\n")); await teRedraw(); teSay(out.join("\n")); }   // 결과는 그림을 다시 그리기(몇 초) 전에 먼저 보임
 function teToggle(ready){ let b = document.getElementById("tet"); if(!b){ b = document.createElement("button"); b.id = "tet"; b.type = "button"; b.textContent = "글자 편집";
     const e = document.getElementById("edt"); document.getElementById("bar").insertBefore(b, e ? e.nextSibling : document.getElementById("msg"));
     b.onclick = () => { if(!TEON) teStart(); else teStop(); b.classList.toggle("on", TEON); }; }
