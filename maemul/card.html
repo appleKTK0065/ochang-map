@@ -370,7 +370,7 @@ function edToggle(ready){   // 저장/공유 줄의 '사진 편집' 버튼: 눌�
 // ---- 글자 편집: 시트가 연 카드에서만 저장(카드 → 시트 창 postMessage, 시트가 자기 DB에 저장). 설계 C:\매물장버튼\카드글자저장_설계_20261224.md ----
 const TK = Q.get("tk") || "", V0 = JSON.parse(JSON.stringify(V));   // V0 = 열릴 때 받은 시트 원래 값(expect)
 const LOCK = () => {   // 저장이 잠기는 이유(없으면 ""): 시트 창 연결(opener) · 시트가 준 1회용 열쇠(#tk) · 매물 번호(id)
-  if(!window.opener) return "시트 창과 연결이 없어요. 클로드 앱에서 열면 저장이 안 돼요. 크롬에서 claude.ai 매물 시트를 열고 거기서 '매물장 만들기'를 눌러 주세요";
+  if(!window.opener) return "시트 창과 연결이 없어요. 클로드 PC 프로그램에서 연 카드는 아직 저장이 안 돼요";
   if(!TK || TK === "none") return "예전 시트 화면에서 연 카드예요. 시트 화면을 새로고침한 뒤 '매물장 만들기'를 다시 눌러 주세요";
   if(!V0.id) return "시트가 매물 번호를 안 보내 줘서 저장할 수 없어요 (시트 쪽 고치는 중). 미리보기만 됩니다";
   return ""; };
@@ -424,7 +424,7 @@ function teStart(){ TEF = TF(); TEFEAT0 = featsOf(V0.desc); if(!TEFEAT) TEFEAT =
   bar.querySelector("[data-a=undo]").onclick = () => { teCur = {}; TEFEAT = TEFEAT0.slice(); teClose(); V = JSON.parse(JSON.stringify(V0)); teRedraw("되돌렸어요 (시트는 안 바뀜)"); };
   bar.querySelector("[data-a=add]").onclick = () => { if(TEFEAT.length >= 4){ teSay("특징은 카드에 4줄까지 보여요"); return; } TEFEAT.push(""); teOpen("f" + (TEFEAT.length - 1)); };
   bar.querySelector("[data-a=save]").onclick = () => teSave().catch(e => teSay("저장 못 함: " + e.message));
-  teBoxes(); teDraftOffer(); if(!CAN_SAVE()) teSay("카드의 글자를 눌러 고치세요. 쓴 글은 이 기기(이 브라우저)에 보관돼요. 크롬 시트에서 같은 매물 카드를 열면 '불러오기'"); }
+  teBoxes(); teDraftOffer(); if(!CAN_SAVE()) teSay("카드의 글자를 눌러 고치세요. 쓴 글은 이 기기에 보관돼요. 같은 매물 카드를 다시 열면 '불러오기'"); }
 // 쓰던 글 임시 보관(이 기기 브라우저): 시트 창 연결이 끊겨 저장이 안 돼도 글이 안 날아가게. 같은 매물 카드를 다시 열면 '불러오기'
 const DKEY = () => "teDraft_" + (V0.id || "");
 function teDraftPut(){ try { const r = teChanges(); if(r.err || !r.ch.length){ localStorage.removeItem(DKEY()); return; } localStorage.setItem(DKEY(), JSON.stringify({ts: Date.now(), teCur, feat: TEFEAT})); } catch(e){} }
