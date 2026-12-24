@@ -510,15 +510,15 @@ function teSend(c, reqId){ return new Promise(res => { let done = false, tries =
   go(); }); }
 // 이 PC 저장 프로그램(127.0.0.1:8766)으로 저장: 여러 칸을 한 번에 보내고 결과를 기다림(보통 20~40초)
 // 크롬이 이 페이지의 로컬 접근을 막으면(PCSAVE=false) 작은 중계 창(127.0.0.1:8766/text_page)을 열어 그 창이 저장하고 결과를 돌려줌
-function tePcRelay(body, onWait){ return new Promise(res => { let w = null, started = false, fin = false;
+function tePcRelay(body, onWait){ return new Promise(res => { let w = null, started = false, fin = false, t1 = null, t2 = null;   // t1·t2 를 먼저 선언(창이 막혀 바로 끝낼 때 아직 없는 이름을 지워 오류 나던 것)
   const end = d => { if(fin) return; fin = true; removeEventListener("message", on); clearTimeout(t1); clearTimeout(t2); res(d); };
   const on = e => { if(e.origin !== EDAPI || !e.data || e.data.type !== "cardTextResult" || (e.data.rid && e.data.rid !== body.rid)) return;
     if(e.data.stage === "started") started = true; else if(e.data.stage === "wait") onWait(e.data.sec); else if(e.data.stage === "done") end(e.data.d || {state: "done", ok: false}); };
   addEventListener("message", on);
   try { w = window.open(EDAPI + "/text_page#" + encodeURIComponent(JSON.stringify(body)), "cardTextSave", "popup=yes,width=420,height=260"); } catch(e){ w = null; }
   if(!w){ end({state: "done", ok: false, msg: "저장 창이 막혔어요. 주소창 오른쪽의 팝업 차단 표시에서 허용해 주세요"}); return; }
-  const t1 = setTimeout(() => { if(!started) end({state: "done", ok: false, msg: "이 PC 의 저장 프로그램이 꺼져 있어요(127.0.0.1:8766). 쓴 글은 이 기기에 보관돼요"}); }, 15000);
-  const t2 = setTimeout(() => end({state: "timeout"}), 200000); }); }
+  t1 = setTimeout(() => { if(!started) end({state: "done", ok: false, msg: "이 PC 의 저장 프로그램이 꺼져 있어요(127.0.0.1:8766). 쓴 글은 이 기기에 보관돼요"}); }, 15000);
+  t2 = setTimeout(() => end({state: "timeout"}), 200000); }); }
 async function tePcSave(chs, out){ const t0 = Date.now();
   const say2 = s => teSay(`시트에 저장 중... ${s}초 (보통 20~40초)`); const tick = setInterval(() => say2(Math.round((Date.now() - t0) / 1000)), 1000); say2(0);
   try {
