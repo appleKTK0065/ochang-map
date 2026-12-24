@@ -40,6 +40,7 @@ body{font-family:'CardKR','Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo
 #tes .th{font-size:15px;font-weight:800;margin-bottom:6px;padding-right:44px} #tes .tx{position:absolute;top:6px;right:8px;width:40px;height:40px;border:0;border-radius:9px;background:#e4e8ef;font-size:20px;font-weight:800;line-height:40px;padding:0;z-index:1} #tes .tl:first-of-type{padding-right:44px} #tes .tl{display:block;font-size:14px;font-weight:800;margin:6px 0 2px} #tes .tl small{font-weight:500;color:#666}
 #tes .f{display:flex} #tes input{flex:1;min-width:0;font-size:17px;padding:10px;border:1.5px solid #99a;border-radius:9px} #tes input.ch{border-color:#1f8a3b;background:#effaf1}
 #tes .tb2{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px} #tes .tb2 button{font-size:15px;font-weight:800;padding:9px 12px;border-radius:9px;border:0;background:#e4e8ef;min-height:42px} #tes .tb2 button.s{background:#1d4fbf;color:#fff;margin-left:auto} #tes .tb2 button:disabled{opacity:.4}
+body.shr #bar > :not(#sh):not(#msg){display:none!important} body.shr #bar{flex-direction:column;align-items:stretch} body.shr #bar button#sh{font-size:24px;padding:16px;border-radius:12px;background:#2f62e0;color:#fff;border:0} body.shr #msg{text-align:center}   /* 공유용 화면(&share=open|private): 그림 + 큰 공유 버튼 하나 */
 #bar button#tet{padding-left:12px;padding-right:12px;border-color:#1d4fbf;color:#1d4fbf} #bar button#tet.on{background:#1d4fbf;color:#fff}
 #edm{flex-basis:100%;font-size:13px;font-weight:700;color:#1f6f35;min-height:18px}
 .hlb{position:absolute;outline:4px solid #e03131;outline-offset:-4px;background:rgba(224,49,49,.35);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:14px;border-radius:6px;pointer-events:none;text-align:center}
@@ -65,6 +66,7 @@ const BASE = "https://kanemochi826.github.io/card/";
 const Q = new URLSearchParams(location.hash.length > 1 ? location.hash.slice(1) : location.search);   // #v=... 는 서버로 안 감
 let V = {}; try { V = JSON.parse(Q.get("v") || "{}"); } catch(e) {}
 const NOPHOTO = Q.has("nophoto");
+const SHARE = ["open", "private"].includes(Q.get("share")) ? Q.get("share") : "";   // 공유용 화면: 클로드 PC 프로그램 시트에서 지번을 이미 고르고 엶 → 묻지 않고 바로 공유
 const EDIT = Q.get("edit") === "1";   // 끝에 &edit=1 일 때만 사진 제거 버튼(카드 그림에는 안 들어감)
 let TRECTS = {}; let EDP = null, EDS = null, IDS = [], FO = null, RECTS = {}, SAT0 = null, SATF = {};   // EDP=편집한 사진 목록 [{id|path, data}], EDS=위성도 편집 'remove'|{ref,data}
 addEventListener("hashchange", () => location.reload());
@@ -267,7 +269,7 @@ async function doSave(){
   say(mode === "private" ? "저장했습니다 (지번 비공개)" : "저장했습니다 (지번 공개)");
 }
 async function doShare(){
-  const mode = await ask("공유할 매물장의 지번"); if(!mode) return;
+  const mode = SHARE || await ask("공유할 매물장의 지번"); if(!mode) return;
 
   say("공유 준비 중..."); const b = await blobFor(mode); showOut(b);
   let copied = false;
@@ -436,6 +438,8 @@ function teDraftOffer(){ if(teDraftAsked || !V0.id) return; teDraftAsked = true;
   w.querySelector("[data-dl]").onclick = () => { teCur = Object.assign({}, d.teCur || {}); if(Array.isArray(d.feat)) TEFEAT = d.feat.slice(0, 4); w.remove(); tePreview(); };
   w.querySelector("[data-dx]").onclick = () => { try { localStorage.removeItem(DKEY()); } catch(e){} w.remove(); }; }function teStop(){ TEON = false; teClose(); const b = teBar(); if(b) b.hidden = true; document.querySelectorAll(".teb").forEach(e => e.remove()); }
 // 카드 그림 위 점선 칸(누르면 그 자리 고치기). 그림 밖 화면에만 있어 저장·공유 이미지에는 안 들어감
+// 안내 글 줄 수·막대 높이가 바뀌면 그림이 아래로 밀리므로 점선 칸을 다시 맞춤
+try { const teRO = new ResizeObserver(() => { if(TEON) teBoxes(); }); teRO.observe(outEl); teRO.observe(document.getElementById("bar")); new MutationObserver(() => { const b = document.getElementById("teb"); if(b && !b.dataset.ro){ b.dataset.ro = 1; teRO.observe(b); } }).observe(document.body, {childList: true}); } catch(e){}
 function teBoxes(){ document.querySelectorAll(".teb").forEach(e => e.remove()); if(!TEON || !outEl.naturalWidth) return;
   const W = outEl.clientWidth, H = outEl.clientHeight, sc = Math.min(W / outEl.naturalWidth, H / outEl.naturalHeight);
   const dw = outEl.naturalWidth * sc, dh = outEl.naturalHeight * sc, ox = outEl.offsetLeft + (W - dw) / 2, oy = outEl.offsetTop + (H - dh) / 2;
@@ -521,10 +525,12 @@ btnSv.onclick = () => { doSave().catch(e => say("저장하지 못했습니다"))
 btnSh.onclick = () => { doShare().catch(e => say("공유하지 못했습니다")); };
 (async () => {
   if(!Object.keys(V).length){ say("시트에서 매물장 아이콘으로 열어 주세요"); return; }
-  try { edToggle(false); } catch(e){ console.error("사진 편집", e); }
-  try { teToggle(false); } catch(e){ console.error("글자 편집", e); }   // 버튼은 처음부터 보이고, 카드가 다 그려지면 눌림
+  if(SHARE){ document.body.classList.add("shr"); btnSh.textContent = "공유"; }
+  if(!SHARE) try { edToggle(false); } catch(e){ console.error("사진 편집", e); }
+  if(!SHARE) try { teToggle(false); } catch(e){ console.error("글자 편집", e); }   // 버튼은 처음부터 보이고, 카드가 다 그려지면 눌림
   try {
-    const b = await blobFor("open"); showOut(b); btnSv.disabled = false; btnSh.disabled = false;
+    const b = await blobFor(SHARE || "open"); showOut(b); btnSv.disabled = false; btnSh.disabled = false;
+    if(SHARE){ say(why ? why + " · 공유를 누르세요" : "공유를 누르세요"); return; }   // 공유용 화면: 편집 버튼·연결 안내 없음
     try { syncToggle(); } catch(e){ console.error("가로세로 버튼", e); }   // 가로세로 기능과 사진 편집은 서로 오류가 번지지 않게 따로
     try { await new Promise(r => outEl.complete ? r() : outEl.onload = r); edToggle(true); } catch(e){ console.error("사진 편집", e); }
     try { teToggle(true); } catch(e){ console.error("글자 편집", e); }
