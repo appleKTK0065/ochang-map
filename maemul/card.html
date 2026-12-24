@@ -372,11 +372,15 @@ function edToggle(ready){   // 저장/공유 줄의 '사진 편집' 버튼: 눌�
 // ---- 글자 편집: 시트가 연 카드에서만 저장(카드 → 시트 창 postMessage, 시트가 자기 DB에 저장). 설계 C:\매물장버튼\카드글자저장_설계_20261224.md ----
 const TK = Q.get("tk") || "", V0 = JSON.parse(JSON.stringify(V));   // V0 = 열릴 때 받은 시트 원래 값(expect)
 const LOCK = () => {   // 저장이 잠기는 이유(없으면 ""): 시트 창 연결(opener) · 시트가 준 1회용 열쇠(#tk) · 매물 번호(id)
-  if(!window.opener) return "시트 창과 연결이 없어요. 클로드 PC 프로그램에서 연 카드는 아직 저장이 안 돼요";
+  if(!window.opener) return V0.id ? "" : "시트가 매물 번호를 안 보내 줘서 저장할 수 없어요";   // 클로드 PC 프로그램에서 연 카드: 이 PC 저장 프로그램으로 저장
   if(!TK || TK === "none") return "예전 시트 화면에서 연 카드예요. 시트 화면을 새로고침한 뒤 '매물장 만들기'를 다시 눌러 주세요";
   if(!V0.id) return "시트가 매물 번호를 안 보내 줘서 저장할 수 없어요 (시트 쪽 고치는 중). 미리보기만 됩니다";
   return ""; };
 const CAN_SAVE = () => !LOCK();
+// 시트 창과 안 이어진 카드(클로드 PC 프로그램): 이 PC 저장 프로그램이 켜져 있으면 그 길로 저장(→ 시트 전용 로그인으로 시트 DB)
+let PCSAVE = window.opener ? false : null;
+if(!window.opener) fetchT(EDAPI + "/ping", {}, 2500).then(r => r.json()).then(j => { PCSAVE = !!(j && j.text); }).catch(() => { PCSAVE = false; })
+  .finally(() => { if(TEON) teStart(); });
 try { if(window.opener && TK && TK !== "none") window.opener.postMessage({type: "hello", tk: TK}, "*"); } catch(e){}   // 시트가 이 창을 열쇠(tk)와 짝지어 등록(링크로 연 창 포함)
 const isLand = () => String(V.cat || "").includes("토지");
 const nz = x => { const s = String(x ?? "").trim(); return ["None","null"].includes(s) ? "" : s; };
@@ -420,7 +424,7 @@ const teBar = () => document.getElementById("teb");
 function teSay(t){ const m = document.getElementById("tem"); if(m) m.textContent = t; }
 function teStart(){ TEF = TF(); TEFEAT0 = featsOf(V0.desc); if(!TEFEAT) TEFEAT = TEFEAT0.slice(); TEON = true;
   let bar = teBar(); if(!bar){ bar = document.createElement("div"); bar.id = "teb"; document.getElementById("wrap").before(bar); }
-  bar.innerHTML = `<button data-a=undo>되돌리기</button><button data-a=add>+ 특징 줄</button><button class=s data-a=save ${CAN_SAVE() ? "" : "disabled"}>저장</button>`
+  bar.innerHTML = `<button data-a=undo>되돌리기</button><button data-a=add>+ 특징 줄</button><button class=s data-a=save ${CAN_SAVE() ? "" : "disabled"}>글자 저장</button>`
     + (CAN_SAVE() ? "" : `<span class=lk>🔒 ${esc(LOCK())}</span>`) + `<div id=tem>카드의 글자를 눌러 고치세요 (점선 칸)</div>`;
   bar.hidden = false;
   bar.querySelector("[data-a=undo]").onclick = () => { teCur = {}; TEFEAT = TEFEAT0.slice(); teClose(); V = JSON.parse(JSON.stringify(V0)); teRedraw("되돌렸어요 (시트는 안 바뀜)"); };
@@ -504,13 +508,47 @@ function teSend(c, reqId){ return new Promise(res => { let done = false, tries =
     try { window.opener.postMessage({type: "cardEdit", tk: TK, reqId, id: V0.id || "", key: c.key, expect: String(V0[c.key] ?? ""), value: c.value}, "*"); } catch(e){ res({ok: false, error: "시트 창에 못 보냄"}); return; }
     setTimeout(go, 5000); };   // 5초 안에 답 없으면 같은 reqId 로 1번 다시
   go(); }); }
+// 이 PC 저장 프로그램(127.0.0.1:8766)으로 저장: 여러 칸을 한 번에 보내고 결과를 기다림(보통 20~40초)
+// 크롬이 이 페이지의 로컬 접근을 막으면(PCSAVE=false) 작은 중계 창(127.0.0.1:8766/text_page)을 열어 그 창이 저장하고 결과를 돌려줌
+function tePcRelay(body, onWait){ return new Promise(res => { let w = null, started = false, fin = false;
+  const end = d => { if(fin) return; fin = true; removeEventListener("message", on); clearTimeout(t1); clearTimeout(t2); res(d); };
+  const on = e => { if(e.origin !== EDAPI || !e.data || e.data.type !== "cardTextResult" || (e.data.rid && e.data.rid !== body.rid)) return;
+    if(e.data.stage === "started") started = true; else if(e.data.stage === "wait") onWait(e.data.sec); else if(e.data.stage === "done") end(e.data.d || {state: "done", ok: false}); };
+  addEventListener("message", on);
+  try { w = window.open(EDAPI + "/text_page#" + encodeURIComponent(JSON.stringify(body)), "cardTextSave", "popup=yes,width=420,height=260"); } catch(e){ w = null; }
+  if(!w){ end({state: "done", ok: false, msg: "저장 창이 막혔어요. 주소창 오른쪽의 팝업 차단 표시에서 허용해 주세요"}); return; }
+  const t1 = setTimeout(() => { if(!started) end({state: "done", ok: false, msg: "이 PC 의 저장 프로그램이 꺼져 있어요(127.0.0.1:8766). 쓴 글은 이 기기에 보관돼요"}); }, 15000);
+  const t2 = setTimeout(() => end({state: "timeout"}), 200000); }); }
+async function tePcSave(chs, out){ const t0 = Date.now();
+  const say2 = s => teSay(`시트에 저장 중... ${s}초 (보통 20~40초)`); const tick = setInterval(() => say2(Math.round((Date.now() - t0) / 1000)), 1000); say2(0);
+  try {
+    const body = {id: V0.id || "", t: +(Q.get("t") || 0), rid: "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      ch: chs.map(c => ({key: c.key, expect: String(V0[c.key] ?? ""), value: c.value, reqId: "cp_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8)}))};
+    let d = null;
+    if(PCSAVE){
+      const s = await (await fetchT(EDAPI + "/text_save", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)}, 10000)).json();
+      if(!s.ok) d = {state: "done", ok: false, msg: s.msg};
+      else while(Date.now() - t0 < 180000){ await new Promise(r => setTimeout(r, 2000));
+        try { d = await (await fetchT(EDAPI + "/text_result?job=" + encodeURIComponent(s.job), {}, 5000)).json(); } catch(e){ continue; }
+        if(d.state === "done") break; }
+    } else d = await tePcRelay(body, () => {});
+    if(!d || d.state !== "done"){ chs.forEach(c => out.push(`✘ ${c.lab}: 저장 결과를 못 받았어요(3분 넘음). 시트에서 확인해 주세요`)); return; }
+    const res = d.res || [];
+    for(const c of chs){ const x = res.find(y => y.key === c.key);
+      if(x && x.ok){ V0[c.key] = c.value; out.push(`✅ ${c.lab}`); }
+      else if(x && x.conflict) out.push(`⚠ ${c.lab}: ${x.why || "시트가 그사이 바뀌었어요"}${x.cur != null ? ` (지금 시트 값: ${x.cur})` : ""}. 덮어쓰지 않았어요`);
+      else out.push(`✘ ${c.lab}: ${d.msg || "저장 안 됨"}`); }
+    if(out.some(x => x.startsWith("✅"))) out.push(`목록에 저장됐어요 (${Math.round((Date.now() - t0) / 1000)}초)`);
+  } catch(e){ chs.forEach(c => out.push(`✘ ${c.lab}: 이 PC 저장 프로그램에 연결 못 함 (쓴 글은 보관돼요)`)); }
+  finally { clearInterval(tick); } }
 async function teSave(){ if(!CAN_SAVE()){ teSay(LOCK()); return; }
   const a = document.activeElement; if(a && a.blur) a.blur();   // 마지막에 친 글(조합 중 한글 포함)까지 넣고 저장
   const sh = document.getElementById("tes"); if(sh && !sh.hidden){ sh.querySelectorAll("input[data-k]").forEach(i => teCur[i.dataset.k] = i.value); sh.querySelectorAll("input[data-ft]").forEach(i => TEFEAT[+i.dataset.ft] = i.value); }
   const r = teChanges(); if(r.err){ teSay(r.err); return; } if(!r.ch.length){ teSay("바뀐 칸이 없어요"); return; }
   if(!await edConfirm(`${V0.id || ""} 시트에 저장:\n` + r.ch.map(c => `· ${c.lab}: ${String(V0[c.key] ?? "") || "(빈칸)"} → ${c.value || "(빈칸)"}`).join("\n").slice(0, 900))) return;
   teClose(); teBar().querySelectorAll("button").forEach(b => b.disabled = true); const out = [];
-  for(const c of r.ch){ teSay(`저장 중... ${c.lab}`); const d = await teSend(c, "ce_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
+  if(!window.opener){ await tePcSave(r.ch, out); }
+  else for(const c of r.ch){ teSay(`저장 중... ${c.lab}`); const d = await teSend(c, "ce_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8));
     if(d.ok){ V0[c.key] = c.value; out.push(`✅ ${c.lab}`); } else if(d.conflict) out.push(`⚠ ${c.lab}: 시트가 그사이 바뀌었어요 (지금 시트 값: ${d.cur ?? ""}). 덮어쓰지 않았어요`); else out.push(`✘ ${c.lab}: ${d.error || "저장 안 됨"}`); }
   const keep = {}; for(const c of r.ch) if(!out.includes("✅ " + c.lab) && c.key !== "desc" && c.key in teCur) keep[c.key] = teCur[c.key];   // 저장 안 된 칸은 입력한 글 그대로 둠
   const featFail = r.ch.some(c => c.key === "desc") && !out.includes("✅ 특징"), keepFeat = TEFEAT.slice();
