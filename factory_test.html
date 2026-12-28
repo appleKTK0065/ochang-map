@@ -249,9 +249,20 @@ body:not(.show-cnt) .main{grid-template-columns:minmax(0,1fr)!important}
 .lpbox .x{position:absolute;right:6px;top:4px;border:none;background:none;font-size:16px;cursor:pointer;color:#555}
 .lpbox:after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
 .lpdot{width:14px;height:14px;border-radius:50%;background:#7b2cbf;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.6);margin-top:8px}
-.cbox{display:inline-flex;flex-direction:column;gap:3px}
 #tJb{display:none!important}
 @media (max-width:760px), (pointer:coarse) and (max-height:540px){.cbox{order:6}.top>.rdd{order:5}}
+/* 상자 크기 맞춤 + 외부매물 메뉴 */
+#rMode{display:none!important}
+.vbox,.cbox{box-sizing:border-box;width:128px;display:inline-flex;flex-direction:column;gap:3px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.vbox .tg,.cbox .cnttg{box-sizing:border-box;width:100%;height:30px!important;padding:0 8px 0 7px!important;font-size:13px!important;border-radius:7px!important;justify-content:flex-start;align-items:center;gap:6px}
+.cbox .cnttg input{width:15px;height:15px}
+.vbox .tg.rmb b{margin-left:auto}
+.rm2{position:fixed;z-index:80;min-width:128px;background:var(--panel);border:1px solid #7a9a00;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.3);overflow:hidden}
+.rm2 button{display:flex;align-items:center;gap:8px;width:100%;border:none;background:var(--panel);padding:10px 14px;font-size:14px;font-weight:800;color:#3d4d00;cursor:pointer;white-space:nowrap;text-align:left}
+.rm2 button+button{border-top:1px solid #dfe8b8}
+.rm2 button[aria-pressed="true"]{background:#eaffc2;color:#06260a}
+.rm2 button i{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid #7a9a00;background:#fff;box-sizing:border-box}
+.rm2 button[aria-pressed="true"] i{background:#3de03f;border-color:#2b9a2d}
 /* 내 위치 */
 .myloc{position:absolute;left:10px;bottom:34px;z-index:20;width:44px;height:44px;border-radius:50%;border:1px solid #c9d1d4;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);display:grid;place-items:center;cursor:pointer;padding:0}
 .myloc svg{width:24px;height:24px;fill:none;stroke:#555;stroke-width:2}
@@ -494,6 +505,24 @@ function start(){
   (function(){ const b=$('tJb'), c=$('tJbC'); if(!b||!c)return; const sync=()=>{ c.checked=b.getAttribute('aria-pressed')==='true'; };
     c.addEventListener('change',()=>{ if(c.checked!==(b.getAttribute('aria-pressed')==='true'))b.click(); sync(); });
     new MutationObserver(sync).observe(b,{attributes:true,attributeFilter:['aria-pressed']}); sync(); })();
+
+  // 외부매물 버튼을 누르면 전체/임대/매매/끄기 선택 메뉴 (거래종류 버튼 대체)
+  (function(){ const tr=$('tRooms'); if(!tr)return; let menu=null, bypass=false;
+    const pressed=el=>el.getAttribute('aria-pressed')==='true';
+    const modeNow=()=>{ if(!pressed(tr))return 'off'; const r=pressed(document.querySelector('#rMenu [data-m=rent]')), s=pressed(document.querySelector('#rMenu [data-m=sale]')); return r&&s?'all':r?'rent':s?'sale':'none'; };
+    function closeM(){ if(menu){ menu.remove(); menu=null; } }
+    function setSel(m){ bypass=true;
+      if(m==='off'){ if(pressed(tr))tr.click(); bypass=false; return; }
+      const want={all:['rent','sale'],rent:['rent'],sale:['sale']}[m];
+      ['rent','sale'].forEach(k=>{ const b=document.querySelector('#rMenu [data-m='+k+']'); if(pressed(b)!==want.includes(k))b.click(); });
+      if(!pressed(tr))tr.click(); bypass=false; }
+    function openM(){ closeM(); const cur=modeNow(); menu=document.createElement('div'); menu.className='rm2';
+      menu.innerHTML=[['all','전체'],['rent','임대'],['sale','매매'],['off','끄기']].map(([k,t])=>'<button type="button" data-k="'+k+'" aria-pressed="'+(cur===k)+'"><i></i>'+t+'</button>').join('');
+      document.body.appendChild(menu); const r=tr.getBoundingClientRect(); const w=menu.offsetWidth;
+      menu.style.left=Math.max(6,Math.min(r.left,innerWidth-w-6))+'px'; menu.style.top=(r.bottom+4)+'px';
+      menu.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return; e.stopPropagation(); setSel(b.dataset.k); closeM(); }); }
+    document.addEventListener('click',e=>{ if(bypass)return; if(e.target.closest&&e.target.closest('#tRooms')){ e.stopImmediatePropagation(); e.preventDefault(); if(menu)closeM(); else openM(); return; } if(menu&&!e.target.closest('.rm2'))closeM(); },true);
+  })();
   // ---- 내 위치 (★테스트): 항상 파란 점으로 표시 + 버튼 누르면 내 위치로 이동 ----
   (function(){
     let me=null, acc=null, last=null, watching=false;
