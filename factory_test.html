@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="color-scheme" content="only light">
 <title>★테스트_공장·토지 매물 지도</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -17,13 +18,9 @@
   --pin:#e0182d; --pin-ring:#ffffff; --warn:#8a5a1c; --warn-bg:#f5ead9; --danger:#b42335;
   --c-bldg:#16348a; --c-land:#7a3b0c; --sale:#a3235c; --sale-bg:#fbe1ec; --rent:#1f4f9c; --rent-bg:#dce8fb;
   --font:"Noto Sans KR","Malgun Gothic","Apple SD Gothic Neo",sans-serif;
-  color-scheme:light;
+  color-scheme:only light;
 }
-@media (prefers-color-scheme: dark){:root{
-  --bg:#11181b; --panel:#182226; --fg:#e3eaed; --muted:#93a3aa; --line:#2b383d; --line-soft:#223035;
-  --accent:#5fb3d0; --accent-fg:#0d1a1f; --accent-soft:#1d3640; --row-hover:#1d2a2f;
-  --warn:#e6b373; --warn-bg:#3a2c19; --danger:#f08a96; --c-bldg:#9dbdff; --c-land:#e8a86c;
-  --sale:#f4a6c6; --sale-bg:#4a2132; --rent:#a3c6f7; --rent-bg:#1c2f4d; color-scheme:dark}}
+/* ★테스트: 다크 모드여도 항상 흰 바탕 */
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 /* 핸드폰: 주소창이 나타났다 사라져도 화면이 위아래로 밀리지 않게 '보이는 높이'에 딱 맞추고 페이지 자체는 스크롤 안 함 */
@@ -256,13 +253,26 @@ body:not(.show-cnt) .main{grid-template-columns:minmax(0,1fr)!important}
 .vbox,.cbox{box-sizing:border-box;width:128px;display:inline-flex;flex-direction:column;gap:3px;padding:3px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 .vbox .tg,.cbox .cnttg{box-sizing:border-box;width:100%;height:30px!important;padding:0 8px 0 7px!important;font-size:13px!important;border-radius:7px!important;justify-content:flex-start;align-items:center;gap:6px}
 .cbox .cnttg input{width:15px;height:15px}
-.vbox .tg.rmb b{margin-left:auto}
+.vbox .tg.rmb b{margin-left:auto;flex:none;width:auto;min-width:24px;padding:0 5px;font-size:11.5px}.vbox .tg.rmb{gap:4px;padding:0 5px 0 6px!important}
 .rm2{position:fixed;z-index:80;min-width:128px;background:var(--panel);border:1px solid #7a9a00;border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.3);overflow:hidden}
 .rm2 button{display:flex;align-items:center;gap:8px;width:100%;border:none;background:var(--panel);padding:10px 14px;font-size:14px;font-weight:800;color:var(--fg);cursor:pointer;white-space:nowrap;text-align:left}
 .rm2 button+button{border-top:1px solid var(--line)}
 .rm2 button[aria-pressed="true"]{background:#eaffc2;color:#06260a}
 .rm2 button i{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid #7a9a00;background:#fff;box-sizing:border-box}
 .rm2 button[aria-pressed="true"] i{background:#3de03f;border-color:#2b9a2d}
+/* 광고 중인 부동산 수(초록 점 오른쪽 위 숫자) */
+.rm .ac,.pin.ov .ac{position:absolute;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:999px;background:#ffe600;color:#111;border:1px solid #111;font:800 11px/14px var(--font);text-align:center;z-index:4;pointer-events:none}
+.rm .ac{left:calc(50% + 4px);bottom:calc(50% + 3px)}
+.pin.ov .ac{left:calc(50% + 6px);bottom:calc(50% + 6px)}
+.rm .ac.m,.pin.ov .ac.m{background:#111;color:#ffe600;border-color:#ffe600}
+/* 외부매물 정보표 + 말풍선 글자 넘침 방지 */
+.info,.rinfo,.cmb{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.info li>span{min-width:0}
+.rinfo dl{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin:4px 0;font-size:13px}
+.rinfo dt{color:#5a6a72;white-space:nowrap}.rinfo dd{margin:0;font-weight:700;color:#172126}
+.rinfo dd.no{font-weight:400;color:#6b7a81}.rinfo dd.pr{color:#c01226}
+.rinfo a.bkl{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px;padding:8px 10px;border-radius:8px;border:1px solid #03a04a;background:#effaf3;color:#067a3a;font-weight:800;font-size:13.5px;text-decoration:none}
+.rinfo a.bkl svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 /* 내 위치 */
 .myloc{position:absolute;left:10px;bottom:34px;z-index:20;width:44px;height:44px;border-radius:50%;border:1px solid #c9d1d4;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);display:grid;place-items:center;cursor:pointer;padding:0}
 .myloc svg{width:24px;height:24px;fill:none;stroke:#555;stroke-width:2}
@@ -664,21 +674,33 @@ function start(){
     const catOk=r=>S.cat.has(r.t==='E03'?'토지':(S.cat.has('공장')&&S.cat.has('창고'))?'공장':/창고/.test(r.nm||'')?'창고':'공장')||(r.t==='E02'&&(S.cat.has('공장')||S.cat.has('창고')));
     function reRM(){ if(!ALL)return; rmItems.forEach(it=>it.ov.setMap(null)); closeR();
       const keep=ALL.items.filter(r=>((r.tr==='A1'&&RSET.has('sale'))||((r.tr==='B2'||r.tr==='B1')&&RSET.has('rent')))&&catOk(r)); build(keep); paintR(); $('tRooms').title='네이버 부동산 진천·음성 공장·창고·토지 타부동산 광고 (자료 '+ALL.updated+' 기준, '+keep.length+'건)'; }
-    function mergeOv(){ G.forEach(g=>{ if(g.el){ g.mi=null; g.el.classList.remove('ov','nw','nw3'); const o=g.el.querySelector('.gc'); if(o)o.remove(); } });
+    function mergeOv(){ G.forEach(g=>{ if(g.el){ g.mi=null; g.el.classList.remove('ov','nw','nw3'); g.el.querySelectorAll('.gc,.ac').forEach(o=>o.remove()); } });
       if(rmOn&&rmItems.length){ const best=new Map();
         rmItems.forEach(it=>{ let bg=null,bd=25; G.forEach(g=>{ if(!g.pos||!g.el||!g.ov||!g.ov.getMap())return; const d=Math.hypot((g.pos.lng-it.lo)*89000,(g.pos.lat-it.la)*111000); if(d<bd){ bd=d; bg=g; } });
           it.mg=null; if(bg){ const o=best.get(bg); if(!o||bd<o.d)best.set(bg,{it,d:bd}); } });
         const mset=new Set(); best.forEach((v,g)=>{ mset.add(v.it); v.it.mg=g; g.mi=v.it; const dot=g.el.querySelector('.dot'); if(!dot)return; g.el.classList.add('ov'); if(v.it.rows.some(isNew))g.el.classList.add('nw'); if(v.it.rows.some(isHot))g.el.classList.add('nw3');
-          const c=document.createElement('span'); c.className='gc'; c.onclick=e=>{ e.stopPropagation(); openR(v.it); }; dot.appendChild(c); });
+          const c=document.createElement('span'); c.className='gc'; c.onclick=e=>{ e.stopPropagation(); openR(v.it); }; dot.appendChild(c); dot.appendChild(adBadge(v.it)); });
         rmItems.forEach(it=>{ const want=!mset.has(it); if(it.sh!==want){ it.sh=want; it.ov.setMap(want?map:null); } });
       } else rmItems.forEach(it=>{ it.sh=false; it.ov.setMap(null); }); }
     window.__rmMerge=mergeOv;
     function closeR(){ if(rmInfo){ rmInfo.setMap(null); rmInfo=null; } }
-    const adLis=it=>it.rows.map(r=>'<li><b>'+esc(tradeTxt(r))+'</b>'+(isNew(r)?'<span class="nw">NEW</span>':'')+'<small>'+esc((r.tp||'')+(r.nm?' · '+r.nm:'')+(r.fs?' · 건물 '+fmtInt(r.fs*0.3025)+'평':'')+(r.ld?' · 토지 '+fmtInt(r.ld*0.3025)+'평':''))+'</small>'+(r.ds?'<small>'+esc(r.ds)+'</small>':'')+'<small>'+esc(r.bk)+(r.dt?' · 등록 '+esc(r.dt):'')+(r.ad?' · '+esc(r.ad):'')+'</small><div class="gor"><a class="go2" href="'+esc(r.url)+'" target="_blank" rel="noopener">네이버부동산 광고 보기 ↗</a></div></li>').join('');
+    // 전기·호이스트는 네이버 자료에 칸이 없어 광고 설명글(ds)에 적힌 경우만 뽑음
+    const elecOf=r=>{ const t=r.ds||''; let m=t.match(/(?:전기|동력|전력)(?:용량|인입|량)?[\s:]*약?\s*(\d[\d,.]*\s*[천만]?\s*(?:kw|㎾|키로|킬로|k)?)/i)||t.replace(/태양광[^\d,]{0,4}[\d,.]+\s*(?:kw|㎾)/gi,'').match(/(\d[\d,.]*\s*[천만]?\s*(?:kw|㎾))(?!\s*급?[^,]{0,6}태양광)/i);
+      if(m)return m[1].replace(/[\s,.]+$/,'').replace(/\s+/g,'').replace(/k$|kw$|㎾$|키로$|킬로$/i,'')+'kW';
+      return /(?:전기|동력|전력)(?:용량|량)?[이도]?\s*(?:높|高|多|많|넉넉|충분)|(?:높은|高|많은|충분한)\s*(?:전기|동력|전력)/.test(t)?'높음':''; };
+    const hoistOf=r=>{ const t=r.ds||''; if(/호이스트?\s*(?:없|無)/.test(t))return '없음'; if(!/호이스|크레인(?!\s*(?:입출|진입|진출))/.test(t))return ''; const U='\\d+(?:\\.\\d+)?\\s*(?:톤|ton|t|대|기|식|개)(?![a-z])';
+      const a=t.match(new RegExp('(?:호이스트?|크레인)\\s*((?:'+U+'\\s*)+)','i')), b=t.match(new RegExp('((?:'+U+'\\s*)+)(?:호이스|크레인)','i'));
+      const v=[b&&b[1],a&&a[1]].filter(Boolean).map(x=>x.trim()).join(' '); if(v)return v;
+      return /(?:호이스트?|크레인)\s*(?:필요시\s*)?(?:설치\s*)?가능|호이스트?\s*필요시/.test(t)?'설치 가능':/(?:호이스트?|크레인)\s*(?:다수|多)/.test(t)?'다수':'있음'; };
+    const adCnt=it=>new Set(it.rows.map(r=>nz(r.bk))).size;
+    const adBadge=it=>{ const n=adCnt(it), c=document.createElement('span'); c.className='ac'+(n>1?' m':''); c.textContent=n; c.title='광고 중인 부동산 '+n+'곳'; return c; };
+    const dd=(k,v,c)=>'<dt>'+k+'</dt><dd class="'+(v?(c||''):'no')+'">'+esc(v||'기재 없음')+'</dd>';
+    const py=v=>v?fmtInt(v*0.3025)+'평':'';
+    const adLis=it=>it.rows.map(r=>'<li><b>'+esc(r.nm||r.tp||'')+'</b>'+(isNew(r)?'<span class="nw">NEW</span>':'')+'<dl>'+dd('소재지',r.ad)+dd('가격',tradeTxt(r),'pr')+(r.t==='E03'?'':dd('건물',py(r.fs)))+dd('토지',py(r.ld))+(r.t==='E03'?'':dd('전기',elecOf(r))+dd('호이스트',hoistOf(r)))+'</dl>'+(r.ds?'<small>'+esc(r.ds)+'</small>':'')+(r.dt?'<small>등록 '+esc(r.dt)+'</small>':'')+'<a class="bkl" href="'+esc(r.url)+'" target="_blank" rel="noopener" title="네이버부동산 광고 보기"><span>'+esc(r.bk||'부동산 이름 없음')+'</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a></li>').join('');
     window.__rmBoth=function(g,it){ closeInfo(); closeR(); active=g; if(g.el)g.el.classList.add('on');
       document.querySelectorAll('.grp').forEach(b=>b.classList.toggle('on',b.dataset.k===g.key));
       const el=document.createElement('div'); el.className='cmb';
-      el.innerHTML='<div class="info cl">'+window.__leftHtml(g)+'</div><div class="rinfo cr"><h3><span>'+esc(it.rows[0].ad||'')+'</span><button type="button" aria-label="닫기">✕</button></h3><div class="a">다른 부동산 광고현황 · '+it.rows.length+'건</div><ul>'+adLis(it)+'</ul></div>';
+      el.innerHTML='<div class="info cl">'+window.__leftHtml(g)+'</div><div class="rinfo cr"><h3><span>'+esc(it.rows[0].ad||'')+'</span><button type="button" aria-label="닫기">✕</button></h3><div class="a">다른 부동산 '+adCnt(it)+'곳 · 광고 '+it.rows.length+'건</div><ul>'+adLis(it)+'</ul></div>';
       el.querySelector('button').onclick=closeInfo;
       window.__pmAdd&&window.__pmAdd(el.querySelector('.info.cl'),g.vis);
       const ll=new K.LatLng(g.pos.lat,g.pos.lng); let py=200, H=$('map').clientHeight; try{ py=map.getProjection().containerPointFromCoords(ll).y; }catch(e){}
@@ -686,7 +708,7 @@ function start(){
       if(below){ el.style.marginBottom='0'; el.style.marginTop='36px'; }
       info=new K.CustomOverlay({position:ll,content:el,yAnchor:below?0:1,zIndex:12}); info.setMap(map); };
     function openR(it){ if(it.mg&&it.mg.el&&it.mg.el.classList.contains('ov'))return window.__rmBoth(it.mg,it); closeR(); const el=document.createElement('div'); el.className='rinfo';
-      el.innerHTML='<h3><span>'+esc(it.rows[0].ad||'')+' · 광고 '+it.rows.length+'건</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+adLis(it)+'</ul>'+window.__nav(it.la,it.lo,'외부매물');
+      el.innerHTML='<h3><span>'+esc(it.rows[0].ad||'')+' · 부동산 '+adCnt(it)+'곳 · 광고 '+it.rows.length+'건</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+adLis(it)+'</ul>'+window.__nav(it.la,it.lo,'외부매물');
       el.querySelector('button').onclick=closeR;
       const ll0=new K.LatLng(it.la,it.lo); let py=200, H=$('map').clientHeight; try{ py=map.getProjection().containerPointFromCoords(ll0).y; }catch(e){}
       const below=py<H*0.5; const avail=Math.max(120,(below?H-py:py)-36); el.style.maxHeight=Math.min(Math.round(H*0.6),avail)+'px'; if(below){ el.style.marginBottom='0'; el.style.marginTop='20px'; el.style.borderTop='none'; el.style.borderBottom='4px solid #3de03f'; } else el.style.borderTopColor='#3de03f';
@@ -695,7 +717,7 @@ function start(){
     function paintR(){ mergeOv(); if(!rmOn)closeR(); count(); }
     function build(list){ const g=new Map(); list.forEach(r=>{ if(!r.la||!r.lo)return; const k=r.la.toFixed(5)+','+r.lo.toFixed(5); if(!g.has(k))g.set(k,{la:r.la,lo:r.lo,rows:[]}); g.get(k).rows.push(r); });
       rmItems=[...g.values()].map(it=>{ it.ll=new K.LatLng(it.la,it.lo); const el=document.createElement('div');
-        el.className='rm'+(it.rows.some(isNew)?' nw':'')+(it.rows.some(isHot)?' nw3':''); el.innerHTML='<span class="rd"></span>'; el.onclick=()=>openR(it);
+        el.className='rm'+(it.rows.some(isNew)?' nw':'')+(it.rows.some(isHot)?' nw3':''); el.innerHTML='<span class="rd"></span>'; el.appendChild(adBadge(it)); el.onclick=()=>openR(it);
         it.ov=new K.CustomOverlay({position:it.ll,content:el,yAnchor:.5,xAnchor:.5,zIndex:6}); return it; }); }
     window.__rmRe=reRM; const prevApply=applyFilter; applyFilter=()=>{ prevApply(); if(ALL)reRM(); };
     $('tRooms').onclick=()=>{ rmOn=!rmOn; $('tRooms').setAttribute('aria-pressed',rmOn); if(!ALL){ toast('외부매물 자료를 불러오는 중입니다'); return; } paintR(); if(rmOn)toast('외부매물 '+rmItems.reduce((a,i)=>a+i.rows.length,0).toLocaleString('ko-KR')+'건 · 네이버 부동산 '+ALL.updated+' 기준'); };
