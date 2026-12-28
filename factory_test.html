@@ -228,6 +228,23 @@ body:not(.show-cnt) .main{grid-template-columns:minmax(0,1fr)!important}
 
 .vbox .rdd{margin-left:2px}
 </style>
+<style id="testPatch">
+/* ★테스트 수정(2026-12-28): 외부매물 표시 — 3일 이내 쿵쿵(심장박동), 7일 이내 초록 테두리 시계방향 회전, 바깥색 흰색 */
+.rm .rd{border:3px solid #fff!important;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 7px 2px rgba(61,224,63,.85)!important}
+.rm.nw .rd{animation:none!important}
+.rm.nw3 .rd{animation:rmBeat 1.1s ease-in-out infinite!important}
+.rm.nw::before,.rm.nw3::before{background:conic-gradient(rgba(61,255,63,0) 0deg,#3dff3f 300deg,#3dff3f 360deg)!important;width:32px!important;height:32px!important;margin:-16px 0 0 -16px!important;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px rgba(61,255,63,.8))!important;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))!important;mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px))!important}
+.pin.ov.nw .gc{animation:none!important}
+.pin.ov.nw3 .gc{animation:rmBeat 1.1s ease-in-out infinite!important}
+.pin.ov.nw .dot::after,.pin.ov.nw3 .dot::after{background:conic-gradient(rgba(61,255,63,0) 0deg,#3dff3f 300deg,#3dff3f 360deg)!important;width:40px!important;height:40px!important;margin:-20px 0 0 -20px!important;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px rgba(61,255,63,.8))!important}
+/* 내 위치 */
+.myloc{position:absolute;left:10px;bottom:34px;z-index:20;width:44px;height:44px;border-radius:50%;border:1px solid #c9d1d4;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);display:grid;place-items:center;cursor:pointer;padding:0}
+.myloc svg{width:24px;height:24px;fill:none;stroke:#555;stroke-width:2}
+.myloc.on svg{stroke:#1a73e8}.myloc.fix svg .c{fill:#1a73e8;stroke:none}
+.meDot{position:relative;width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-sizing:border-box;box-shadow:0 0 0 1px rgba(0,0,0,.2),0 1px 5px rgba(0,0,0,.5)}
+.meDot::before{content:'';position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:rgba(26,115,232,.35);animation:mePulse 2s ease-out infinite;pointer-events:none}
+@keyframes mePulse{0%{transform:scale(1);opacity:.9}100%{transform:scale(3.2);opacity:0}}
+</style>
 </head>
 <body>
 <header class="top">
@@ -457,6 +474,25 @@ function start(){
   const K=kakao.maps;
   const map=new K.Map($('map'),{center:new K.LatLng(CENTER.lat,CENTER.lng),level:9});
   map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
+  // ---- 내 위치 (★테스트): 항상 파란 점으로 표시 + 버튼 누르면 내 위치로 이동 ----
+  (function(){
+    let me=null, acc=null, last=null, watching=false;
+    const btn=document.createElement('button'); btn.type='button'; btn.className='myloc'; btn.title='내 위치로 이동'; btn.setAttribute('aria-label','내 위치');
+    btn.innerHTML='<svg viewBox="0 0 24 24"><circle class="c" cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="7.5"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg>';
+    $('map').appendChild(btn);
+    ['mousedown','touchstart','dblclick'].forEach(t=>btn.addEventListener(t,e=>e.stopPropagation(),{passive:true}));
+    function upd(p){ last=new K.LatLng(p.coords.latitude,p.coords.longitude); btn.classList.add('on','fix');
+      if(!me){ const el=document.createElement('div'); el.className='meDot'; me=new K.CustomOverlay({position:last,content:el,xAnchor:.5,yAnchor:.5,zIndex:9}); me.setMap(map);
+        acc=new K.Circle({center:last,radius:Math.min(p.coords.accuracy||30,300),strokeWeight:1,strokeColor:'#1a73e8',strokeOpacity:.5,fillColor:'#1a73e8',fillOpacity:.12}); acc.setMap(map); }
+      else{ me.setPosition(last); acc.setPosition(last); acc.setRadius(Math.min(p.coords.accuracy||30,300)); } }
+    function err(e){ btn.classList.remove('fix'); if(e&&e.code===1){ btn.classList.remove('on'); toast('위치 권한이 꺼져 있어요. 브라우저 설정에서 이 사이트의 위치를 허용해 주세요'); } }
+    function watch(){ if(watching||!navigator.geolocation)return; watching=true; navigator.geolocation.watchPosition(upd,err,{enableHighAccuracy:true,maximumAge:5000,timeout:20000}); }
+    btn.addEventListener('click',()=>{ if(!navigator.geolocation){ toast('이 브라우저는 위치를 지원하지 않아요'); return; }
+      if(last){ map.setCenter(last); if(map.getLevel()>4)map.setLevel(4); }
+      else{ watch(); navigator.geolocation.getCurrentPosition(p=>{ upd(p); map.setCenter(last); map.setLevel(Math.min(map.getLevel(),4)); },err,{enableHighAccuracy:true,timeout:15000}); } });
+    watch();
+  })();
+
   let sky=true, cad=false;
   function applyType(){ map.setMapTypeId(sky?K.MapTypeId.HYBRID:K.MapTypeId.ROADMAP);
     if(cad)map.addOverlayMapTypeId(K.MapTypeId.USE_DISTRICT); else map.removeOverlayMapTypeId(K.MapTypeId.USE_DISTRICT);
