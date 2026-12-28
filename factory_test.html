@@ -249,9 +249,9 @@ body:not(.show-cnt) .main{grid-template-columns:minmax(0,1fr)!important}
 .lpbox .x{position:absolute;right:6px;top:4px;border:none;background:none;font-size:16px;cursor:pointer;color:#555}
 .lpbox:after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top-color:#fff}
 .lpdot{width:14px;height:14px;border-radius:50%;background:#7b2cbf;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.6);margin-top:8px}
-.cbox{display:inline-flex;flex-direction:column;gap:3px;order:6}
+.cbox{display:inline-flex;flex-direction:column;gap:3px}
 #tJb{display:none!important}
-.top>.rdd{order:5}
+@media (max-width:760px), (pointer:coarse) and (max-height:540px){.cbox{order:6}.top>.rdd{order:5}}
 /* 내 위치 */
 .myloc{position:absolute;left:10px;bottom:34px;z-index:20;width:44px;height:44px;border-radius:50%;border:1px solid #c9d1d4;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);display:grid;place-items:center;cursor:pointer;padding:0}
 .myloc svg{width:24px;height:24px;fill:none;stroke:#555;stroke-width:2}
