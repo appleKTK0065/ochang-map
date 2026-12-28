@@ -717,12 +717,14 @@ function start(){
     const adBadge=it=>{ const n=adCnt(it), c=document.createElement('span'); c.className='ac'+(n>1?' m':''); c.textContent=n; c.title='광고 중인 부동산 '+n+'곳'; return c; };
     const dd=(k,v,c)=>'<dt>'+k+'</dt><dd class="'+(v?(c||''):'no')+'">'+esc(v||'기재 없음')+'</dd>';
     const py=v=>v?fmtInt(v*0.3025)+'평':'';
-    const stripAddr=a=>{ const t=String(a||'').trim().split(/\s+/); let sx=false; if(t.length&&/(도|특별시|광역시|특별자치시|특별자치도)$/.test(t[0]))t.shift(); if(t.length&&/(시|군)$/.test(t[0])){ sx=/시$/.test(t[0]); t.shift(); } if(sx&&t.length&&/구$/.test(t[0]))t.shift(); return t.join(' '); };
+    const stripAddr=a=>{ const t=String(a||'').trim().split(/\s+/); let sx=false; if(t.length&&(/(도|특별시|광역시|특별자치시|특별자치도)$/.test(t[0])||/^(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충북|충남|전북|전남|경북|경남|제주)$/.test(t[0])))t.shift(); if(t.length&&/(시|군)$/.test(t[0])){ sx=/시$/.test(t[0]); t.shift(); } if(sx&&t.length&&/구$/.test(t[0]))t.shift(); return t.join(' '); };
     const _ac={}, bkCol=s=>{ let h=0; for(const c of String(s||''))h=(h*31+c.charCodeAt(0))>>>0; return 'hsl('+(h%360)+',55%,38%)'; };
     window.__fillAddr=(el,it)=>{ const sp=el.querySelector('.radr'); if(!sp)return; const k=it.la+','+it.lo; if(_ac[k]){ sp.textContent=_ac[k]; return; }
       try{ const gc=new K.services.Geocoder(); gc.coord2Address(it.lo,it.la,(r,st)=>{ if(st===K.services.Status.OK&&r.length&&r[0].address){ _ac[k]=stripAddr(r[0].address.address_name); sp.textContent=_ac[k]; } }); }catch(e){} };
-    const adLis=it=>it.rows.map(r=>{ const sale=r.tr==='A1'; const bld=r.t==='E03'?'':(r.fs?'건물 '+py(r.fs):''), lnd=r.ld?'토지 '+py(r.ld):''; const area=[bld,lnd].filter(Boolean).join(' / ')||'면적 기재 없음';
-      return '<li class="nx"><div class="l2"><span class="tgb '+(sale?'s':'r')+'">'+(sale?'매매':'임대')+'</span><b class="pr">'+esc(tradeTxt(r))+'</b></div><div class="l3">'+esc(area)+'</div><div class="l4"><a class="bki" style="background:'+bkCol(r.bk)+'" href="'+esc(r.url)+'" target="_blank" rel="noopener" title="'+esc((r.bk||'부동산')+' · 네이버부동산 광고 보기')+'">'+esc(String(r.bk||'?').replace(/\s/g,'').slice(0,2))+'</a></div></li>'; }).join('');
+    const bkShort=b=>{ const s=String(b||'').replace(/\s/g,''); const c=s.replace(/(공인중개사사무소|공인중개사|중개사무소|부동산중개|부동산|사무소|공인)/g,''); return (c.length>=2?c:s).slice(0,2)||'?'; };
+    const adLis=it=>{ const gs=new Map(); it.rows.forEach(r=>{ const k=[r.tr,r.dl,r.wr,r.rp,r.fs,r.ld].join('|'); if(!gs.has(k))gs.set(k,[]); gs.get(k).push(r); });
+      return [...gs.values()].map(rs=>{ const r=rs[0], sale=r.tr==='A1'; const bld=r.t==='E03'?'':(r.fs?'건물 '+py(r.fs):''), lnd=r.ld?'토지 '+py(r.ld):''; const area=[bld,lnd].filter(Boolean).join(' / ')||'면적 기재 없음';
+        return '<li class="nx"><div class="l2"><span class="tgb '+(sale?'s':'r')+'">'+(sale?'매매':'임대')+'</span><b class="pr">'+esc(tradeTxt(r))+'</b></div><div class="l3">'+esc(area)+'</div><div class="l4">'+rs.map(x=>'<a class="bki" style="background:'+bkCol(x.bk)+'" href="'+esc(x.url)+'" target="_blank" rel="noopener" title="'+esc((x.bk||'부동산')+' · 네이버부동산 광고 보기')+'">'+esc(bkShort(x.bk))+'</a>').join('')+'</div></li>'; }).join(''); };
     window.__rmBoth=function(g,it){ closeInfo(); closeR(); active=g; if(g.el)g.el.classList.add('on');
       document.querySelectorAll('.grp').forEach(b=>b.classList.toggle('on',b.dataset.k===g.key));
       const el=document.createElement('div'); el.className='cmb';
