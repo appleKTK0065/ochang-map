@@ -412,6 +412,11 @@ dl.ml dt{color:#5a6a72;white-space:nowrap}dl.ml dd{margin:0;font-weight:700;colo
 .info a.mdoc{display:block;text-align:center;margin-top:8px!important}
 .rinfo li.nx .l4{margin-top:8px!important}
 .rinfo li.nx+li.nx{border-top:1px solid #e3e8ea!important;margin-top:8px;padding-top:6px!important}
+/* 말풍선 색 조정 (2026-12-29) */
+.gp .bld{color:#0a1640!important}.gp .lnd{color:#3b1d06!important}
+.band.r{background:#ffd3e3!important;color:#111!important}
+.pl,.pl.s,.pl.r{color:#6b0a2f!important}
+.navb a.nv{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -689,7 +694,7 @@ function start(){
     const mob=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     const nHref=mob?'nmap://route/car?dlat='+lat+'&dlng='+lng+'&dname='+nm+'&appname=ochang.map.test':'https://map.naver.com/p/directions/-/'+lng+','+lat+','+nm+'/-/car';
     const tHref='tmap://route?goalname='+nm+'&goaly='+lat+'&goalx='+lng;
-    return '<div class="navb"><a class="nv n" href="'+nHref+'" target="_blank" rel="noopener">네이버지도</a><a class="nv t" href="'+tHref+'">티맵</a></div>'; };
+    return '<div class="navb"><a class="nv n" href="'+nHref+'" target="_blank" rel="noopener">네이버</a><a class="nv t" href="'+tHref+'">티맵</a></div>'; };
   (function(){
     let lp=null, tm=null, sx=0, sy=0, geo=null;
     function close(){ if(lp){ lp.setMap(null); lp=null; } }
