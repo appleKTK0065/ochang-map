@@ -356,6 +356,9 @@ body::after{content:'';position:fixed;z-index:60;top:6px;bottom:6px;left:50%;wid
 /* 외부매물 초록 점: 바깥 테두리 제거 */
 .rm .rd{border:none!important;box-shadow:0 0 4px 1px rgba(0,255,34,.55)!important}
 .pin.ov .gc{border:none!important;box-shadow:0 0 4px 1px rgba(0,255,34,.55)!important}
+/* 외부매물 동그라미 바깥 흰 선 제거 (2026-12-29) */
+.rm .rd,.pin.ov .gc{border:0!important;outline:none!important}
+.rm,.rm *,.pin.ov .gc{outline:none!important;-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>
