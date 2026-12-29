@@ -378,6 +378,25 @@ dl.ml dt{color:#5a6a72;white-space:nowrap}dl.ml dd{margin:0;font-weight:700;colo
 .rinfo li.nx .l4t{font-size:12px;color:#5a6a72;margin-right:2px}
 .rinfo a.bkn{display:inline-block;padding:4px 9px;border-radius:999px;background:#effaf3;border:1px solid #03a04a;color:#067a3a!important;font-weight:800;font-size:12.5px;text-decoration:none!important;line-height:1.2}
 .rinfo a.bkn:hover{background:#d9f7da}
+/* 말풍선 컴팩트 (2026-12-29) */
+.info,.rinfo{padding:7px 10px!important;min-width:0!important;max-width:290px!important;font-size:12.5px!important;line-height:1.35!important;margin-bottom:22px}
+.cmb{width:min(371px,92vw)!important;max-width:371px!important}
+.info h3,.rinfo h3{margin:0 0 3px!important}.info h3 span,.rinfo h3 .radr{font-size:13.5px!important;line-height:1.3}
+.info .cap{margin:0 0 2px}
+.info li.mj,.rinfo li.nx{padding:4px 0!important}
+.info li.mj .l1,.rinfo li.nx .l2{display:flex!important;flex-wrap:wrap;align-items:center;gap:3px 10px}
+.rinfo .dl{display:inline-flex;align-items:center;gap:5px}
+.info li.mj .tgb,.rinfo li.nx .tgb{padding:1px 6px!important;font-size:11px!important}
+.info li.mj b.pr,.rinfo li.nx .pr{font-size:13.5px!important}
+.dt2{display:flex;flex-wrap:wrap;gap:1px 10px;margin:2px 0 0;font-size:12.5px;font-weight:700;color:#172126}
+.dt2 span+span::before{content:'';}
+.rinfo li.nx .l4{margin-top:4px!important;gap:4px!important}.rinfo li.nx .l4t{display:none}
+.rinfo a.bkn{padding:2px 8px!important;font-size:12px!important}
+.navb{margin:5px 0 0!important;gap:5px!important}.navb>span{font-size:11.5px!important}
+.navb a.nv{padding:5px 10px!important;font-size:12.5px!important;border-radius:7px!important}
+.info a.mdoc{margin-top:4px!important;font-size:12px!important}
+.info:not(.cmb .info),.rinfo:not(.cmb .rinfo){max-height:min(62vh,460px)!important}
+.cmb .info,.cmb .rinfo{max-height:min(62vh,460px)!important}
 </style>
 </head>
 <body>
@@ -704,6 +723,8 @@ function start(){
   const stLabel=x=>x.st.has('sale')&&x.st.has('lease')?'매매·월세':x.st.has('sale')?'매매':x.st.has('lease')?'월세':'재확인';
   // 상세 창 한 줄: 구분 · 물건종류 · 연면적/토지 · 가격 (망고 지도의 '호수 · 방종류 · 보증금/월세'와 같은 모양)
   function roomsHtml(g){ return g.vis.map(x=>{ const land=x.cat==='토지'; const sale=x.st.has('sale'), lease=x.st.has('lease'); const lab=sale&&lease?'매매·임대':sale?'매매':lease?'임대':'재확인';
+    const det=[ (!land&&x.bldg)?'건물 '+fmtInt(x.bldg)+'평':'', x.land?'토지 '+fmtInt(x.land)+'평':'', (!land&&String(x.kwRaw||'').trim())?'전기 '+String(x.kwRaw).trim():'', (!land&&String(x.hoist||'').trim())?'호이스트 '+String(x.hoist).trim():'' ].filter(Boolean);
+    return '<li class="mj"><div class="l1"><span class="tgb '+(sale&&!lease?'s':'r')+'">'+esc(lab)+'</span><b class="pr">'+esc(priceText(x)||'가격 미기재')+'</b></div>'+(det.length?'<div class="dt2">'+det.map(d=>'<span>'+esc(d)+'</span>').join('')+'</div>':'')+'</li>'; }).join(''); }
     const row=(k,v)=>'<dt>'+k+'</dt><dd'+(v?'':' class="no"')+'>'+esc(v||'기재 없음')+'</dd>';
     return '<li class="mj"><div class="l1"><span class="tgb '+(sale&&!lease?'s':'r')+'">'+esc(lab)+'</span><b class="pr">'+esc(priceText(x)||'가격 기재 없음')+'</b></div><dl class="ml">'+(land?'':row('건물면적',x.bldg?fmtInt(x.bldg)+'평':''))+row('토지면적',x.land?fmtInt(x.land)+'평':'')+(land?'':row('전기',String(x.kwRaw||'').trim())+row('호이스트',String(x.hoist||'').trim()))+'</dl></li>'; }).join(''); }
 
@@ -799,11 +820,12 @@ function start(){
     window.__fillAddr=(el,it)=>{ const sp=el.querySelector('.radr'); if(!sp)return; const k=it.la+','+it.lo; if(_ac[k]){ sp.textContent=_ac[k]; return; }
       try{ const gc=new K.services.Geocoder(); gc.coord2Address(it.lo,it.la,(r,st)=>{ if(st===K.services.Status.OK&&r.length&&r[0].address){ _ac[k]=stripAddr(r[0].address.address_name); sp.textContent=_ac[k]; } }); }catch(e){} };
     const bkShort=b=>{ const s=String(b||'').replace(/\s/g,''); const c=s.replace(/(공인중개사사무소|공인중개사|중개사무소|부동산중개|부동산|사무소|공인)/g,''); return (c.length>=2?c:s).slice(0,2)||'?'; };
-    const adLis=it=>{ const gs=new Map(); it.rows.forEach(r=>{ const k=[r.tr,r.dl,r.wr,r.rp,r.fs,r.ld].join('|'); if(!gs.has(k))gs.set(k,[]); gs.get(k).push(r); });
-      return [...gs.values()].map(rs=>{ const r=rs[0], sale=r.tr==='A1', land=r.t==='E03'; const ds=rs.find(x=>x.ds)||r;
-        const row=(k,v)=>'<dt>'+k+'</dt><dd'+(v?'':' class="no"')+'>'+esc(v||'기재 없음')+'</dd>';
+    const adLis=it=>{ const gs=new Map(); it.rows.forEach(r=>{ const k=[r.fs,r.ld].join('|'); if(!gs.has(k))gs.set(k,[]); gs.get(k).push(r); });
+      return [...gs.values()].map(rs=>{ const r=rs[0], land=r.t==='E03'; const ds=rs.find(x=>x.ds)||r;
+        const dealSeen=new Set(), deals=rs.filter(x=>{ const k=x.tr+'|'+x.dl+'|'+x.wr+'|'+x.rp; if(dealSeen.has(k))return false; dealSeen.add(k); return true; }).sort((a,b)=>(a.tr==='A1'?0:1)-(b.tr==='A1'?0:1));
+        const det=[ (!land&&r.fs)?'건물 '+py(r.fs):'', r.ld?'토지 '+py(r.ld):'', land?'':(elecOf(ds)?'전기 '+elecOf(ds):''), land?'':(hoistOf(ds)?'호이스트 '+hoistOf(ds):'') ].filter(Boolean);
         const seen=new Set(), bks=rs.filter(x=>{ const b=nz(x.bk)||'부동산'; if(seen.has(b))return false; seen.add(b); return true; });
-        return '<li class="nx"><div class="l2"><span class="tgb '+(sale?'s':'r')+'">'+(sale?'매매':'임대')+'</span><b class="pr">'+esc(tradeTxt(r))+'</b></div><dl class="ml">'+(land?'':row('건물면적',r.fs?py(r.fs):''))+row('토지면적',r.ld?py(r.ld):'')+(land?'':row('전기',elecOf(ds))+row('호이스트',hoistOf(ds)))+'</dl><div class="l4"><span class="l4t">광고 부동산</span>'+bks.map(x=>'<a class="bkn" href="'+esc(x.url)+'" target="_blank" rel="noopener" title="네이버부동산 광고 보기">'+esc(String(x.bk||'부동산').replace(/(공인중개사사무소|공인중개사 사무소|공인중개사무소|중개사무소)$/,''))+' ›</a>').join('')+'</div></li>'; }).join(''); };
+        return '<li class="nx"><div class="l2">'+deals.map(x=>{ const s=x.tr==='A1'; return '<span class="dl"><span class="tgb '+(s?'s':'r')+'">'+(s?'매매':'임대')+'</span><b class="pr">'+esc(tradeTxt(x))+'</b></span>'; }).join('')+'</div>'+(det.length?'<div class="dt2">'+det.map(d=>'<span>'+esc(d)+'</span>').join('')+'</div>':'')+'<div class="l4">'+bks.map(x=>'<a class="bkn" href="'+esc(x.url)+'" target="_blank" rel="noopener" title="네이버부동산 광고 보기">'+esc(String(x.bk||'부동산').replace(/(공인중개사사무소|공인중개사 사무소|공인중개사무소|중개사무소)$/,''))+' ›</a>').join('')+'</div></li>'; }).join(''); };
     window.__rmBoth=function(g,it){ closeInfo(); closeR(); active=g; if(g.el)g.el.classList.add('on');
       document.querySelectorAll('.grp').forEach(b=>b.classList.toggle('on',b.dataset.k===g.key));
       const el=document.createElement('div'); el.className='cmb';
