@@ -18,7 +18,7 @@
      +'.zd.ap .zd-d{background:#bff3ff;border:3px dashed #0b3d91;box-shadow:0 0 5px 1px rgba(0,200,255,.7)}'
      +'.zd.nw .zd-d{animation:rmBeat 1.1s ease-in-out infinite}'
      +'.zd.split .zd-d{width:18px;height:18px;background:linear-gradient(90deg,var(--l,#3de03f) 0,var(--l,#3de03f) 50%,var(--r,#00b4ff) 50%,var(--r,#00b4ff) 100%)!important;border:3px solid #000!important;box-shadow:-4px 0 7px 1px rgba(61,224,63,.85),4px 0 7px 1px rgba(0,200,255,.95)!important}'
-     +'.zd.fn{--l:#ff2bd6}.zd.fz{--r:#ff2bd6}.zd.fresh .zd-d{background:#ff2bd6;box-shadow:0 0 10px 3px rgba(255,43,214,.95);animation:rmBeat .9s ease-in-out infinite}'
+     +'.zd.fn{--l:#ff2bd6}.zd.fz{--r:#ff2bd6}.zd.fresh .zd-d{background:#00b4ff;box-shadow:0 0 7px 2px rgba(0,200,255,.95);animation:rmBeat .9s ease-in-out infinite}'
      +'.zd.split.fn .zd-d{box-shadow:-5px 0 9px 2px rgba(255,43,214,.95),4px 0 7px 1px rgba(0,200,255,.95)!important}.zd.split.fz .zd-d{box-shadow:-4px 0 7px 1px rgba(61,224,63,.85),5px 0 9px 2px rgba(255,43,214,.95)!important}.zd.split.fn.fz .zd-d{box-shadow:0 0 10px 3px rgba(255,43,214,.95)!important}'
      +'.zd.fresh::before,.zd.fn::before{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;box-sizing:border-box;pointer-events:none;z-index:1;background:conic-gradient(rgba(255,43,214,0) 0deg,#ff2bd6 300deg,#ff2bd6 360deg)!important;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));filter:drop-shadow(0 0 3px rgba(0,0,0,.9)) drop-shadow(0 0 6px rgba(255,43,214,.9));animation:rmSpin 1s linear infinite}'
      +'.zdi .nw.f24{background:#ff2bd6;color:#fff;box-shadow:0 0 6px rgba(255,43,214,.9)}.zdi .src.n{background:#03c75a}.zdi a.go.n{background:#03c75a}.zdi .sec{margin:8px 0 2px;font-size:12px;font-weight:800;color:#3d5200}.zdi .sec.zb{color:#00587a}'
@@ -33,13 +33,13 @@
      +'.zdi li small{overflow-wrap:anywhere;display:block;color:#5a6a72;font-size:12px}'
      +'.zdi .nw{background:#ff3b30;color:#fff;border-radius:4px;padding:0 4px;font-size:10.5px;font-weight:800;margin-left:4px}'
      +'.zdi .src{display:inline-block;border-radius:4px;padding:0 5px;font-size:10.5px;font-weight:800;margin-left:4px;color:#fff}'
-     +'.zdi .src.z{background:#00b4ff}.zdi .src.d{background:#00a37a}'
+     +'.zdi .src.z{background:#00b4ff}.zdi .src.d{background:#00b4ff}'
      +'.zdi .acc{display:inline-block;border-radius:4px;padding:0 5px;font-size:10.5px;font-weight:800;margin-left:4px}'
      +'.zdi .acc.A{background:#d9f7da;color:#0a5d10}.zdi .acc.B{background:#fff1c9;color:#7a5200}.zdi .acc.C{background:#ffe3e0;color:#a1281c}.zdi .acc.N{background:#e6efff;color:#1a3f8f}'
      +'.zdi .led{color:#0b3d91;font-size:12px}'
      +'.zdi .links{display:flex;gap:6px;margin:6px 0 2px}'
      +'.zdi a.go{flex:1;padding:7px 8px;border-radius:7px;text-align:center;font-weight:800;font-size:13px;text-decoration:none;color:#fff}'
-     +'.zdi a.go.z{background:#00b4ff}.zdi a.go.d{background:#00a37a}';
+     +'.zdi a.go.z{background:#00b4ff}.zdi a.go.d{background:#00b4ff}';
     var st=document.createElement('style'); st.textContent=CSS; document.head.appendChild(st);
     var btn=document.createElement('button'); btn.type='button'; btn.className='tg zdb'; btn.id='tZD'; btn.setAttribute('aria-pressed','false');
     btn.title='직방·다방 원룸·투룸·다가구 외부매물을 파란 점으로 표시 (건축물대장으로 위치 검증)';
