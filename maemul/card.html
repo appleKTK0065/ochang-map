@@ -77,9 +77,14 @@ const CIRC = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫";
 function money(x){ x = parseFloat(String(x ?? "").replace(/,/g,"")); if(!(x>0)) return ""; if(x>1e7) x/=10000;
   const t=Math.round(x), e=Math.floor(t/10000), m=t%10000;
   return e&&m ? `${e}억 ${m.toLocaleString()}만원` : (e ? `${e}억원` : `${m.toLocaleString()}만원`); }
-function parseParts(s){ const out=[]; for(const seg of String(s||"").split(/[\n,/;·]+/)){ const m=seg.match(/^\s*(\D.*?)\s*(\d[\d.,]*)\s*(평|㎡)?\s*$/);
+// 동별 면적 글자 읽기(12-29 수정): 항목 사이 쉼표는 '숫자/평/㎡/) 바로 뒤 쉼표'만. 이름 안 쉼표('사무실,식당 53')는 이름에 포함. 이름은 숫자로 시작해도 됨(2종근생 31)
+function splitParts(s){   // 뒤돌아보기(?<=) 안 씀(iOS 16.4 미만 사파리). 항목 쉼표 = 숫자·평·㎡·) 바로 뒤 쉼표. 단 '1,000' 처럼 쉼표 바로 뒤에 숫자 3자리가 붙고 앞뒤 공백이 없으면 천단위라 안 가름
+  s = String(s||"").replace(/([\d평㎡)])(\s*),(\s*)/g, (m, pre, a, b, off, all) => (/\d/.test(pre) && a === "" && b === "" && /^\d{3}(?!\d)/.test(all.slice(off + m.length))) ? m : pre + "\n");
+  return s.split(/\n+|[\/;·]+/); }
+function matchPart(seg){ const m=seg.match(/^\s*(\S.*?)\s*(\d[\d.,]*)\s*(평|㎡)?\s*$/); return (m && /[^\d\s.,]/.test(m[1])) ? m : null; }
+function parseParts(s){ const out=[]; for(const seg of splitParts(s)){ const m=matchPart(seg);
   if(m){ const n=parseFloat(m[2].replace(/,/g,"")); if(isNaN(n)) continue; out.push([m[1].trim(), Math.round(n).toLocaleString("en-US")+(m[3]||"평")]); } } return out.slice(0,12); }
-function groupParts(s){ const raw=[]; for(const seg of String(s||"").split(/[\n,/;·]+/)){ const m=seg.match(/^\s*(\D.*?)\s*(\d[\d.,]*)\s*(평|㎡)?\s*$/); if(m){ const n=parseFloat(m[2].replace(/,/g,"")); if(!isNaN(n)) raw.push([m[1].trim(), n, m[3]||"평"]); } }
+function groupParts(s){ const raw=[]; for(const seg of splitParts(s)){ const m=matchPart(seg); if(m){ const n=parseFloat(m[2].replace(/,/g,"")); if(!isNaN(n)) raw.push([m[1].trim(), n, m[3]||"평"]); } }
   const items = raw.slice(0,12); if(items.length < 7) return null;
   const g = new Map(); for(const [nm,n,u] of items){ const key = nm.split(/\s+/).pop(); const e = g.get(key) || {c:0,sum:0,u}; e.c++; e.sum += n; g.set(key,e); }
   return [...g.entries()].map(([k,e]) => [k+" "+e.c+"동", "총 "+Math.round(e.sum).toLocaleString("en-US")+e.u]); }
