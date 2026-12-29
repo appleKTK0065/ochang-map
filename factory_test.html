@@ -397,6 +397,21 @@ dl.ml dt{color:#5a6a72;white-space:nowrap}dl.ml dd{margin:0;font-weight:700;colo
 .info a.mdoc{margin-top:4px!important;font-size:12px!important}
 .info:not(.cmb .info),.rinfo:not(.cmb .rinfo){max-height:min(62vh,460px)!important}
 .cmb .info,.cmb .rinfo{max-height:min(62vh,460px)!important}
+/* 말풍선 정리 v2: 상단 띠, 줄 배치, 색 (2026-12-29) */
+.info,.rinfo,.cmb .info,.cmb .rinfo{border-top:0!important;border-bottom:0!important}
+.cmb .cap{display:none!important}
+.band{text-align:center;font-weight:900;font-size:13px;line-height:1;padding:5px 0;border-radius:6px;margin:8px 0 7px}
+.band.r{background:#e0182d;color:#7dff6a}
+.band.g{background:#3de03f;color:#06300c}
+.pl{font-size:14px;font-weight:800;line-height:1.35}.pl.s{color:#a3235c}.pl.r{color:#1f4f9c}
+.gp{margin-top:8px;font-size:13px;font-weight:700;line-height:1.4;color:#172126}
+.gp .bld{color:#14307a}.gp .lnd{color:#6b3a12}
+.info li.mj,.rinfo li.nx{padding:2px 0!important;border-top:0!important}
+.navb{margin:9px 0 0!important;gap:6px!important}
+.navb a.nv{flex:1;justify-content:center}
+.info a.mdoc{display:block;text-align:center;margin-top:8px!important}
+.rinfo li.nx .l4{margin-top:8px!important}
+.rinfo li.nx+li.nx{border-top:1px solid #e3e8ea!important;margin-top:8px;padding-top:6px!important}
 </style>
 </head>
 <body>
@@ -674,7 +689,7 @@ function start(){
     const mob=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     const nHref=mob?'nmap://route/car?dlat='+lat+'&dlng='+lng+'&dname='+nm+'&appname=ochang.map.test':'https://map.naver.com/p/directions/-/'+lng+','+lat+','+nm+'/-/car';
     const tHref='tmap://route?goalname='+nm+'&goaly='+lat+'&goalx='+lng;
-    return '<div class="navb"><span>길찾기</span><a class="nv n" href="'+nHref+'" target="_blank" rel="noopener">네이버지도</a><a class="nv t" href="'+tHref+'">티맵</a></div>'; };
+    return '<div class="navb"><a class="nv n" href="'+nHref+'" target="_blank" rel="noopener">네이버지도</a><a class="nv t" href="'+tHref+'">티맵</a></div>'; };
   (function(){
     let lp=null, tm=null, sx=0, sy=0, geo=null;
     function close(){ if(lp){ lp.setMap(null); lp=null; } }
@@ -709,6 +724,7 @@ function start(){
 
   // 같은 자리(좌표)의 매물은 한 점으로 묶음
   const addrOf=x=>`${x.sgg||''} ${x.emd||''} ${x.jibun||''}`.replace(/\s+/g,' ').trim();
+  const shortAddr=x=>`${x.emd||''} ${x.jibun||''}`.replace(/\s+/g,' ').trim();
   const groups=new Map();
   R.forEach(x=>{ const k=x.lat!=null&&x.lng!=null?`${(+x.lat).toFixed(5)},${(+x.lng).toFixed(5)}`:'a:'+addrOf(x);
     if(!groups.has(k))groups.set(k,{key:k,rows:[],pos:x.lat!=null&&x.lng!=null?{lat:+x.lat,lng:+x.lng}:null}); groups.get(k).rows.push(x); });
@@ -722,11 +738,15 @@ function start(){
   const docUrl=x=>/^[\w-]{20,80}$/.test(String(x.doc||''))?`https://drive.google.com/thumbnail?id=${x.doc}&sz=w1600`:'';
   const stLabel=x=>x.st.has('sale')&&x.st.has('lease')?'매매·월세':x.st.has('sale')?'매매':x.st.has('lease')?'월세':'재확인';
   // 상세 창 한 줄: 구분 · 물건종류 · 연면적/토지 · 가격 (망고 지도의 '호수 · 방종류 · 보증금/월세'와 같은 모양)
-  function roomsHtml(g){ return g.vis.map(x=>{ const land=x.cat==='토지'; const sale=x.st.has('sale'), lease=x.st.has('lease'); const lab=sale&&lease?'매매·임대':sale?'매매':lease?'임대':'재확인';
-    const det=[ (!land&&x.bldg)?'건물 '+fmtInt(x.bldg)+'평':'', x.land?'토지 '+fmtInt(x.land)+'평':'', (!land&&String(x.kwRaw||'').trim())?'전기 '+String(x.kwRaw).trim():'', (!land&&String(x.hoist||'').trim())?'호이스트 '+String(x.hoist).trim():'' ].filter(Boolean);
-    return '<li class="mj"><div class="l1"><span class="tgb '+(sale&&!lease?'s':'r')+'">'+esc(lab)+'</span><b class="pr">'+esc(priceText(x)||'가격 미기재')+'</b></div>'+(det.length?'<div class="dt2">'+det.map(d=>'<span>'+esc(d)+'</span>').join('')+'</div>':'')+'</li>'; }).join(''); }
+  function roomsHtml(g){ return g.vis.map(x=>{ const land=x.cat==='토지';
+    const lease=[x.dep?fmtMan(x.dep):'',x.rent?fmtInt(x.rent)+'만':''].filter(Boolean).join('/');
+    const pl=[x.price?'<div class="pl s">매매 - '+esc(fmtMan(x.price))+'</div>':'',lease?'<div class="pl r">임대 - '+esc(lease)+'</div>':''].join('')||'<div class="pl">가격 미기재</div>';
+    const kw=String(x.kwRaw||'').trim(), hs=String(x.hoist||'').trim();
+    const g1=[(!land&&x.bldg)?'<div class="bld">건물 '+fmtInt(x.bldg)+'평</div>':'', x.land?'<div class="lnd">토지 '+fmtInt(x.land)+'평</div>':''].join('');
+    const g2=[(!land&&kw)?'<div>전기 '+esc(kw)+'</div>':'', (!land&&hs)?'<div>호이스트 '+esc(hs)+'</div>':''].join('');
+    return '<li class="mj">'+pl+(g1?'<div class="gp">'+g1+'</div>':'')+(g2?'<div class="gp">'+g2+'</div>':'')+'</li>'; }).join(''); }
 
-  window.__leftHtml=g=>{ const x0=g.vis[0]; const doc=g.vis.map(docUrl).find(Boolean); return `<h3><span>📍 ${esc(addrOf(x0))}</span></h3><div class="cap">내 매물</div><ul>${roomsHtml(g)}</ul>${window.__nav(g.pos.lat,g.pos.lng,addrOf(x0))}${doc?`<a class="mdoc" href="${esc(doc)}" target="_blank" rel="noopener">📄 매물장 보기</a>`:''}`; };
+  window.__leftHtml=g=>{ const x0=g.vis[0]; const doc=g.vis.map(docUrl).find(Boolean); return `<div class="band r">내매물</div><h3><span>${esc(shortAddr(x0))}</span></h3><ul>${roomsHtml(g)}</ul>${window.__nav(g.pos.lat,g.pos.lng,addrOf(x0))}${doc?`<a class="mdoc" href="${esc(doc)}" target="_blank" rel="noopener">📄 매물장 보기</a>`:''}`; };
   let info=null, active=null, pinsOn=true;
   function closeInfo(){ if(info){ info.setMap(null); info=null; } if(active&&active.el)active.el.classList.remove('on'); active=null; document.querySelectorAll('.grp.on').forEach(b=>b.classList.remove('on')); }
   function open(g,noPan){
@@ -735,7 +755,7 @@ function start(){
     const x0=g.vis[0], el=document.createElement('div'); el.className='info';
     const doc=g.vis.map(docUrl).find(Boolean);
         if(g.mi&&g.el&&g.el.classList.contains('ov')&&window.__rmBoth)return window.__rmBoth(g,g.mi);
-    el.innerHTML=`<h3><span>📍 ${esc(addrOf(x0))}</span><button type="button" aria-label="닫기">✕</button></h3><ul>${roomsHtml(g)}</ul>${window.__nav(g.pos.lat,g.pos.lng,addrOf(x0))}${doc?`<a class="mdoc" href="${esc(doc)}" target="_blank" rel="noopener">📄 매물장 보기</a>`:''}`;
+    el.innerHTML=`<div class="band r">내매물</div><h3><span>${esc(shortAddr(x0))}</span><button type="button" aria-label="닫기">✕</button></h3><ul>${roomsHtml(g)}</ul>${window.__nav(g.pos.lat,g.pos.lng,addrOf(x0))}${doc?`<a class="mdoc" href="${esc(doc)}" target="_blank" rel="noopener">📄 매물장 보기</a>`:''}`;
     el.querySelector('button').onclick=closeInfo;
     window.__pmAdd&&window.__pmAdd(el,g.vis);
     info=new K.CustomOverlay({position:new K.LatLng(g.pos.lat,g.pos.lng),content:el,yAnchor:1,zIndex:10}); info.setMap(map);
@@ -821,13 +841,16 @@ function start(){
     const adLis=it=>{ const gs=new Map(); it.rows.forEach(r=>{ const k=[r.fs,r.ld].join('|'); if(!gs.has(k))gs.set(k,[]); gs.get(k).push(r); });
       return [...gs.values()].map(rs=>{ const r=rs[0], land=r.t==='E03'; const ds=rs.find(x=>x.ds)||r;
         const dealSeen=new Set(), deals=rs.filter(x=>{ const k=x.tr+'|'+x.dl+'|'+x.wr+'|'+x.rp; if(dealSeen.has(k))return false; dealSeen.add(k); return true; }).sort((a,b)=>(a.tr==='A1'?0:1)-(b.tr==='A1'?0:1));
-        const det=[ (!land&&r.fs)?'건물 '+py(r.fs):'', r.ld?'토지 '+py(r.ld):'', land?'':(elecOf(ds)?'전기 '+elecOf(ds):''), land?'':(hoistOf(ds)?'호이스트 '+hoistOf(ds):'') ].filter(Boolean);
+        const pl=deals.map(x=>{ const s=x.tr==='A1'; const t=tradeTxt(x).replace(/^(매매|월세|전세) /,''); return '<div class="pl '+(s?'s':'r')+'">'+(s?'매매':(x.tr==='B1'?'전세':'임대'))+' - '+esc(t)+'</div>'; }).join('');
+        const el1=land?'':elecOf(ds), ho=land?'':hoistOf(ds);
+        const g1=[(!land&&r.fs)?'<div class="bld">건물 '+esc(py(r.fs))+'</div>':'', r.ld?'<div class="lnd">토지 '+esc(py(r.ld))+'</div>':''].join('');
+        const g2=[el1?'<div>전기 '+esc(el1)+'</div>':'', ho?'<div>호이스트 '+esc(ho)+'</div>':''].join('');
         const seen=new Set(), bks=rs.filter(x=>{ const b=nz(x.bk)||'부동산'; if(seen.has(b))return false; seen.add(b); return true; });
-        return '<li class="nx"><div class="l2">'+deals.map(x=>{ const s=x.tr==='A1'; return '<span class="dl"><span class="tgb '+(s?'s':'r')+'">'+(s?'매매':'임대')+'</span><b class="pr">'+esc(tradeTxt(x).replace(/^매매 /,''))+'</b></span>'; }).join('')+'</div>'+(det.length?'<div class="dt2">'+det.map(d=>'<span>'+esc(d)+'</span>').join('')+'</div>':'')+'<div class="l4">'+bks.map(x=>'<a class="bkn" href="'+esc(x.url)+'" target="_blank" rel="noopener" title="네이버부동산 광고 보기">'+esc(String(x.bk||'부동산').replace(/(공인중개사사무소|공인중개사 사무소|공인중개사무소|중개사무소)$/,''))+' ›</a>').join('')+'</div></li>'; }).join(''); };
+        return '<li class="nx">'+pl+(g1?'<div class="gp">'+g1+'</div>':'')+(g2?'<div class="gp">'+g2+'</div>':'')+'<div class="l4">'+bks.map(x=>'<a class="bkn" href="'+esc(x.url)+'" target="_blank" rel="noopener" title="네이버부동산 광고 보기">'+esc(String(x.bk||'부동산').replace(/(공인중개사사무소|공인중개사 사무소|공인중개사무소|중개사무소)$/,''))+' ›</a>').join('')+'</div></li>'; }).join(''); };
     window.__rmBoth=function(g,it){ closeInfo(); closeR(); active=g; if(g.el)g.el.classList.add('on');
       document.querySelectorAll('.grp').forEach(b=>b.classList.toggle('on',b.dataset.k===g.key));
       const el=document.createElement('div'); el.className='cmb';
-      el.innerHTML='<div class="info cl">'+window.__leftHtml(g)+'</div><div class="rinfo cr"><h3><span class="radr">'+esc(stripAddr(it.rows[0].ad))+'</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+adLis(it)+'</ul></div>';
+      el.innerHTML='<div class="info cl">'+window.__leftHtml(g)+'</div><div class="rinfo cr"><div class="band g">외부매물</div><h3><span class="radr">'+esc(stripAddr(it.rows[0].ad))+'</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+adLis(it)+'</ul></div>';
       el.querySelector('button').onclick=closeInfo; window.__fillAddr(el.querySelector('.cr'),it);
       window.__pmAdd&&window.__pmAdd(el.querySelector('.info.cl'),g.vis);
       const ll=new K.LatLng(g.pos.lat,g.pos.lng); let py=200, H=$('map').clientHeight; try{ py=map.getProjection().containerPointFromCoords(ll).y; }catch(e){}
@@ -835,7 +858,7 @@ function start(){
       if(below){ el.style.marginBottom='0'; el.style.marginTop='36px'; }
       info=new K.CustomOverlay({position:ll,content:el,yAnchor:below?0:1,zIndex:12}); info.setMap(map); };
     function openR(it){ if(it.mg&&it.mg.el&&it.mg.el.classList.contains('ov'))return window.__rmBoth(it.mg,it); closeR(); const el=document.createElement('div'); el.className='rinfo';
-      el.innerHTML='<h3><span class="radr">'+esc(stripAddr(it.rows[0].ad))+'</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+adLis(it)+'</ul>'+window.__nav(it.la,it.lo,'외부매물');
+      el.innerHTML='<div class="band g">외부매물</div><h3><span class="radr">'+esc(stripAddr(it.rows[0].ad))+'</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+adLis(it)+'</ul>'+window.__nav(it.la,it.lo,'외부매물');
       el.querySelector('button').onclick=closeR; window.__fillAddr(el,it);
       const ll0=new K.LatLng(it.la,it.lo); let py=200, H=$('map').clientHeight; try{ py=map.getProjection().containerPointFromCoords(ll0).y; }catch(e){}
       const below=py<H*0.5; const avail=Math.max(120,(below?H-py:py)-36); el.style.maxHeight=Math.min(Math.round(H*0.6),avail)+'px'; if(below){ el.style.marginBottom='0'; el.style.marginTop='20px'; el.style.borderTop='none'; el.style.borderBottom='4px solid #3de03f'; } else el.style.borderTopColor='#3de03f';
