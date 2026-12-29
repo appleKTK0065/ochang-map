@@ -340,6 +340,17 @@ body::after{content:'';position:fixed;z-index:60;top:6px;bottom:6px;left:50%;wid
 .pin.ov.nw .dot::after,.pin.ov.nw3 .dot::after{width:23px!important;height:23px!important;margin:-11.5px 0 0 -11.5px!important;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px))!important;mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px))!important}
 .pin.ov .gn{min-width:11px!important;height:11px!important;font-size:7.5px!important;padding:0 3px!important;right:-7px!important;bottom:-4px!important}
 .pin.ov .n{top:-9px!important}
+
+/* PC에서도 폰 앱 화면 그대로: 팝업·안내문·내위치 버튼은 폰 프레임(412px) 안에서만 보이게 (2026-12-29) */
+@media (min-width:761px) and (pointer:fine){
+.cmb{width:371px!important;max-width:371px!important}
+.cmb .info,.cmb .rinfo{max-height:min(46vh,380px)!important}
+.info,.rinfo{max-width:340px!important}
+.info:not(.cmb .info),.rinfo:not(.cmb .rinfo){max-height:min(46vh,380px)!important}
+.lpbox{max-width:300px!important}
+.toast{max-width:370px!important;left:50%!important}
+.myloc{left:calc(50% - 206px + 18px)!important;bottom:22px!important;z-index:61!important}
+}
 </style>
 </head>
 <body>
@@ -568,7 +579,7 @@ document.head.appendChild(sc);
 
 function start(){
   const K=kakao.maps;
-  const map=new K.Map($('map'),{center:new K.LatLng(CENTER.lat,CENTER.lng),level:9});
+  const map=new K.Map($('map'),{center:new K.LatLng(CENTER.lat,CENTER.lng),level:9}); window.__map=map;
   map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
 
   // 지번보기: 매물내용과 같은 체크박스 (기존 지번보기 버튼과 연결)
@@ -832,6 +843,24 @@ function start(){
             r.onerror=ev=>{ st.textContent=ev.error==='not-allowed'?'마이크 권한 없음: 키보드 받아쓰기를 쓰세요':'음성 오류: '+ev.error; }; r.start(); st.textContent='듣는 중…'; }catch(_){ st.textContent='음성 시작 실패'; } };
         box.appendChild(row); }); };
   }catch(e){} };
+})();
+</script>
+<script>
+/* PC: 팝업이 폰 프레임(412px) 밖으로 넘어가면 지도를 살짝 밀어서 프레임 안으로 들어오게 */
+(function(){
+  const mq=matchMedia('(min-width:761px) and (pointer:fine)');
+  function frame(){ const W=innerWidth, top=document.querySelector('.top'); const tb=top?top.getBoundingClientRect().bottom:0; const sd=document.querySelector('.side'); const sh=(sd&&getComputedStyle(sd).display!=='none')?sd.getBoundingClientRect().top:innerHeight-14;
+    return {l:W/2-206+14,r:W/2+206-14,t:Math.max(tb,60)+6,b:Math.min(sh,innerHeight-14)-6}; }
+  function fit(el){
+    if(!mq.matches||!window.__map)return;
+    const run=()=>{ const r=el.getBoundingClientRect(); if(!r.width)return; const f=frame(); let dx=0,dy=0;
+      if(r.width>f.r-f.l){ dx=(f.l+f.r)/2-(r.left+r.right)/2; } else if(r.left<f.l)dx=f.l-r.left; else if(r.right>f.r)dx=f.r-r.right;
+      if(r.top<f.t)dy=f.t-r.top; else if(r.bottom>f.b)dy=f.b-r.bottom;
+      if(dx||dy){ try{ window.__map.panBy(-dx,-dy); }catch(e){} } };
+    requestAnimationFrame(()=>setTimeout(run,60));
+  }
+  const mo=new MutationObserver(ms=>{ ms.forEach(m=>m.addedNodes.forEach(n=>{ if(n.nodeType!==1)return; const e=n.matches&&(n.matches('.cmb,.info,.rinfo,.lpbox')?n:null)||(n.querySelector&&n.querySelector('.cmb,.info,.rinfo,.lpbox')); if(e)fit(e); })); });
+  const t=document.getElementById('map'); if(t)mo.observe(t,{childList:true,subtree:true});
 })();
 </script>
 </body>
