@@ -101,6 +101,7 @@ button,input{font:inherit;color:inherit}
 .rm.nw3::before{background:conic-gradient(rgba(255,230,0,0) 0deg,#ffe600 300deg,#ffe600 360deg)!important;width:36px!important;height:36px!important;margin:-18px 0 0 -18px!important;filter:drop-shadow(0 0 2px rgba(0,0,0,.95)) drop-shadow(0 0 5px rgba(255,230,0,.9))!important;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))!important;mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))!important}
 .pin.ov.nw3 .dot::after{background:conic-gradient(rgba(255,230,0,0) 0deg,#ffe600 300deg,#ffe600 360deg)!important;width:44px!important;height:44px!important;margin:-22px 0 0 -22px!important;filter:drop-shadow(0 0 2px rgba(0,0,0,.95)) drop-shadow(0 0 5px rgba(255,230,0,.9))!important;-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))!important;mask:radial-gradient(farthest-side,transparent calc(100% - 6px),#000 calc(100% - 5px))!important}
 
+/* 신규 테두리 규칙: 1~2일 = 노랑 테두리+심장박동, 3~7일 = 심장박동만, 7일 이후 = 점만 */ .rm.nw:not(.nw3)::before{display:none!important} .pin.ov.nw:not(.nw3) .dot::after{display:none!important}
 /* 🛒 담은 건물: 지도 왼쪽에 뜨는 창. 담긴 건물이 있으면 지도에는 담긴 건물만 보임 */
 .main{position:relative}
 #cart{position:absolute;z-index:12;left:12px;top:210px;width:262px;max-height:calc(100% - 230px);display:flex;flex-direction:column;background:#fff;color:#172126;border:2px solid #e0182d;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.35);overflow:hidden;font-size:13px;line-height:1.4}
@@ -492,7 +493,7 @@ function start(){
     const tradeTxt=r=>r.tr==='B2'?'월세 '+fmt(r.dp)+'/'+fmt(r.rt):r.tr==='B1'?'전세 '+fmt(r.dp):'매매 '+(r.dl>=10000?(Math.floor(r.dl/10000)+'억'+(r.dl%10000?' '+fmt(r.dl%10000):'')):fmt(r.dl));
     const isHot=r=>{ if(!r.dt)return false; return (Date.now()-new Date(r.dt+'T00:00:00+09:00').getTime())<3*864e5; };
     const isNew=r=>{ if(!r.dt)return false; return (Date.now()-new Date(r.dt+'T00:00:00+09:00').getTime())<7*864e5; };
-    const isFresh=r=>!!r.fa&&(Date.now()/1000-r.fa)<86400;
+    const isFresh=r=>false;
     function jit(r){ if(!r.ap)return [r.la,r.lo]; const n=+r.n, a=((n*9301+49297)%233280)/233280, b=((n*7919+12345)%233280)/233280; return [r.la+(a-.5)*.012, r.lo+(b-.5)*.014]; }
     // 내가 이미 갖고 있는 매물(매물장 자료)과 같은 광고는 지도에서 뺌: 내 지번 70m 안(또는 건물명 일치) + 보증금/월세 동일
     const tfl=r=>+(String(r.fl||'').split('/')[1])||0; const low1=r=>(r.t==='C02'||(r.t==='C03'&&r.g!==2))&&tfl(r)>0&&tfl(r)<2;
