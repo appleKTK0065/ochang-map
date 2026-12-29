@@ -226,10 +226,11 @@ body:not(.show-cnt) .main{grid-template-columns:minmax(0,1fr)!important}
 .vbox .rdd{margin-left:2px}
 </style>
 <style id="testPatch">
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* ★테스트(2026-12-29): PC에서도 핸드폰 앱 화면 그대로 — 가운데 폰 폭 고정 */
 @media (min-width:761px){
 html{background:#dfe3e6}
-body{max-width:430px;margin:0 auto;position:relative;transform:translateZ(0);box-shadow:0 0 28px rgba(0,0,0,.22)}
+body{max-width:412px;margin:0 auto;position:relative;transform:translateZ(0);box-shadow:0 0 28px rgba(0,0,0,.22)}
 .top{padding-top:10px!important}
 .fpanel{top:138px!important;max-height:calc(100dvh - 150px)!important}
 }
