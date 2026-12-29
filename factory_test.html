@@ -339,6 +339,19 @@ body::after{content:'';position:fixed;z-index:60;top:6px;bottom:6px;left:50%;wid
 .toast{max-width:370px!important;left:50%!important}
 .myloc{left:calc(50% - 206px + 18px)!important;bottom:22px!important;z-index:61!important}
 }
+
+/* ★테스트(2026-12-29): 신규만 회전 테두리. 재등록(fd 있음)은 효과 없음. 2일 이내=노란 원형 회전+역동적 심장박동, 3~7일=초록 원형 회전 */
+.rm.nw::before{background:conic-gradient(rgba(0,255,34,0) 0deg,#00ff22 300deg,#00ff22 360deg)!important;filter:drop-shadow(0 0 2px rgba(0,0,0,.55)) drop-shadow(0 0 3px rgba(0,255,34,.8))!important;animation:rmSpin 1.2s linear infinite!important}
+.rm.nw3::before{background:conic-gradient(rgba(255,214,0,0) 0deg,#ffd600 300deg,#ffd600 360deg)!important;filter:drop-shadow(0 0 2px rgba(0,0,0,.6)) drop-shadow(0 0 4px rgba(255,214,0,.95))!important;animation:rmSpin .8s linear infinite!important}
+.pin.ov.nw .dot::after{background:conic-gradient(rgba(0,255,34,0) 0deg,#00ff22 300deg,#00ff22 360deg)!important;filter:drop-shadow(0 0 2px rgba(0,0,0,.55)) drop-shadow(0 0 3px rgba(0,255,34,.8))!important;animation:rmSpin 1.2s linear infinite!important}
+.pin.ov.nw3 .dot::after{background:conic-gradient(rgba(255,214,0,0) 0deg,#ffd600 300deg,#ffd600 360deg)!important;filter:drop-shadow(0 0 2px rgba(0,0,0,.6)) drop-shadow(0 0 4px rgba(255,214,0,.95))!important;animation:rmSpin .8s linear infinite!important}
+@keyframes rmBeat2{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,214,0,.9)}10%{transform:scale(1.9);box-shadow:0 0 0 7px rgba(255,214,0,.35)}22%{transform:scale(1);box-shadow:0 0 0 12px rgba(255,214,0,0)}34%{transform:scale(1.55);box-shadow:0 0 0 5px rgba(255,214,0,.35)}48%{transform:scale(1);box-shadow:0 0 0 10px rgba(255,214,0,0)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,214,0,0)}}
+.rm.nw .rd,.pin.ov.nw .gc{animation:none!important}
+.rm.nw3 .rd{animation:rmBeat2 1s ease-out infinite!important;position:relative;z-index:2}
+.pin.ov.nw3 .gc{animation:rmBeat2 1s ease-out infinite!important}
+/* 점 오른쪽 위 숫자: 바탕 없이 숫자만, 흰 글씨+검은 테두리로 지도 위에서 또렷하게 */
+.pin .n,.rm .rn{background:transparent!important;box-shadow:none!important;color:#fff!important;font-weight:900!important;font-size:12px!important;line-height:1!important;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 3px #000,0 0 4px #000!important;padding:0!important;min-width:0!important;height:auto!important}
+.rm .rn{color:#caff6b!important}
 </style>
 </head>
 <body>
@@ -724,7 +737,7 @@ function start(){
     const man=w=>Math.round((w||0)/10000);
     const tradeTxt=r=>r.tr==='A1'?'매매 '+fmtMan(man(r.dl)):(r.tr==='B1'?'전세 ':'월세 ')+fmtMan(man(r.wr))+(r.rp?'/'+fmtInt(man(r.rp))+'만':'');
     const isHot=r=>r.dt&&!r.fd&&(Date.now()-new Date(r.dt+'T00:00:00+09:00').getTime())<3*864e5;
-    const isNew=r=>r.dt&&!r.fd&&(Date.now()-new Date(r.dt+'T00:00:00+09:00').getTime())<7*864e5;
+    const isNew=r=>r.dt&&!r.fd&&(Date.now()-new Date(r.dt+'T00:00:00+09:00').getTime())<8*864e5;
     const MODEN={rent:'임대',sale:'매매'};
     const syncMode=()=>{ document.querySelectorAll('#rMenu button').forEach(b=>b.setAttribute('aria-pressed',RSET.has(b.dataset.m))); $('rTogV').textContent=['rent','sale'].filter(k=>RSET.has(k)).map(k=>MODEN[k]).join('·')||'선택없음'; };
     const rMenuShow=on=>{ $('rMenu').hidden=!on; $('rTog').setAttribute('aria-expanded',on); };
