@@ -725,8 +725,6 @@ function start(){
   function roomsHtml(g){ return g.vis.map(x=>{ const land=x.cat==='토지'; const sale=x.st.has('sale'), lease=x.st.has('lease'); const lab=sale&&lease?'매매·임대':sale?'매매':lease?'임대':'재확인';
     const det=[ (!land&&x.bldg)?'건물 '+fmtInt(x.bldg)+'평':'', x.land?'토지 '+fmtInt(x.land)+'평':'', (!land&&String(x.kwRaw||'').trim())?'전기 '+String(x.kwRaw).trim():'', (!land&&String(x.hoist||'').trim())?'호이스트 '+String(x.hoist).trim():'' ].filter(Boolean);
     return '<li class="mj"><div class="l1"><span class="tgb '+(sale&&!lease?'s':'r')+'">'+esc(lab)+'</span><b class="pr">'+esc(priceText(x)||'가격 미기재')+'</b></div>'+(det.length?'<div class="dt2">'+det.map(d=>'<span>'+esc(d)+'</span>').join('')+'</div>':'')+'</li>'; }).join(''); }
-    const row=(k,v)=>'<dt>'+k+'</dt><dd'+(v?'':' class="no"')+'>'+esc(v||'기재 없음')+'</dd>';
-    return '<li class="mj"><div class="l1"><span class="tgb '+(sale&&!lease?'s':'r')+'">'+esc(lab)+'</span><b class="pr">'+esc(priceText(x)||'가격 기재 없음')+'</b></div><dl class="ml">'+(land?'':row('건물면적',x.bldg?fmtInt(x.bldg)+'평':''))+row('토지면적',x.land?fmtInt(x.land)+'평':'')+(land?'':row('전기',String(x.kwRaw||'').trim())+row('호이스트',String(x.hoist||'').trim()))+'</dl></li>'; }).join(''); }
 
   window.__leftHtml=g=>{ const x0=g.vis[0]; const doc=g.vis.map(docUrl).find(Boolean); return `<h3><span>📍 ${esc(addrOf(x0))}</span></h3><div class="cap">내 매물</div><ul>${roomsHtml(g)}</ul>${window.__nav(g.pos.lat,g.pos.lng,addrOf(x0))}${doc?`<a class="mdoc" href="${esc(doc)}" target="_blank" rel="noopener">📄 매물장 보기</a>`:''}`; };
   let info=null, active=null, pinsOn=true;
