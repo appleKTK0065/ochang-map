@@ -322,6 +322,9 @@ body::after{content:'';position:fixed;z-index:60;top:6px;bottom:6px;left:50%;wid
 .pin.on:not(.ov) .dot{width:16px!important;height:16px!important}
 #tPins[aria-pressed="true"]{border-color:#ff1fa6;background:#ffe3f4;color:#a0006a}
 #tPins[aria-pressed="true"] i{background:#ff1fa6;box-shadow:0 0 0 1px #ff1fa6}
+#tRooms[aria-pressed="true"]{border-color:#0a8a1a;background:#e0ffe5;color:#06501a}
+#tRooms[aria-pressed="true"] i,#tRooms i{box-shadow:0 0 0 1px #0a8a1a}
+#tRooms[aria-pressed="true"] i{background:#00ff22}
 /* 내 위치 */
 .myloc{position:absolute;left:10px;bottom:34px;z-index:20;width:44px;height:44px;border-radius:50%;border:1px solid #c9d1d4;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.35);display:grid;place-items:center;cursor:pointer;padding:0}
 .myloc svg{width:24px;height:24px;fill:none;stroke:#555;stroke-width:2}
@@ -492,7 +495,7 @@ body:not(.show-bk) .rm .ac,body:not(.show-bk) .pin.ov .ac{display:none!important
   <span class="sp"></span><span class="brk" aria-hidden="true"></span>
   <div class="vbox" role="group" aria-label="지도 표시">
     <button type="button" class="tg" id="tPins" aria-pressed="true" title="눌러서 내 매물 빨간 점을 모두 보이기 / 숨기기"><i aria-hidden="true"></i>내매물</button>
-    <button type="button" class="tg rmb" id="tRooms" aria-pressed="false" title="네이버 부동산 진천·음성 공장·창고·토지 타부동산 광고를 초록 점으로 표시"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>외부매물 <b id="rmN">0</b></button>
+    <button type="button" class="tg rmb" id="tRooms" aria-pressed="false" title="네이버 부동산 진천·음성 공장·창고·토지 타부동산 광고를 초록 점으로 표시"><i aria-hidden="true"></i>외부매물 <b id="rmN">0</b></button>
     <button type="button" class="tg" id="tBk" aria-pressed="false" title="눌러서 외부매물 점 옆에 우리쪽 부동산 수/전체 광고 부동산 수(예: 2/5)를 보이기 / 숨기기"><i aria-hidden="true"></i>광고개수</button>
     <button type="button" class="tg" id="tVc" aria-pressed="true" title="임장퀘스트 '거의확실' 공장(보라 형광 점)을 보이기 / 숨기기"><i aria-hidden="true"></i>거의확실 <b id="vcN">0</b></button>
     <button type="button" class="tg" id="tJb" hidden aria-pressed="false" title="눌러서 빨간 점 밑의 지번을 모두 보이기 / 숨기기 (숨겨도 마우스를 올리면 보임)"><i aria-hidden="true"></i>지번보기</button>
