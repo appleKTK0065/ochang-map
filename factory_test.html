@@ -459,15 +459,15 @@ body:not(.show-bk) .rm .ac,body:not(.show-bk) .pin.ov .ac{display:none!important
 .mkopt button[data-mk="p"]{background:#ff4fa3;color:#fff}.mkopt button[data-mk="y"]{background:#ffd21f;color:#3b2c00}.mkopt button[data-mk="g"]{background:#b9b9c6;color:#1d1d26}
 .mkmemo{display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:54px;border:1px solid #b9c2c7;border-radius:8px;padding:6px;font:13px var(--font);resize:vertical}.mkmemo[hidden]{display:none}
 .mkinfo{margin-top:5px;font:12px var(--font);color:#5b6a71}.mkinfo:empty{display:none}
-/* 거의확실 (진한 파란 형광) */
+/* 거의확실 (네온 하늘 파랑 형광) */
 .vc{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.vc .vd{width:16px;height:16px;border-radius:50%;background:#1f6bff;border:3px solid rgba(255,255,255,.35);background-clip:padding-box;box-sizing:border-box;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 8px 3px rgba(31,107,255,.95)}
+.vc .vd{width:16px;height:16px;border-radius:50%;background:#00b8ff;border:3px solid rgba(255,255,255,.35);background-clip:padding-box;box-sizing:border-box;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 8px 3px rgba(0,184,255,.95)}
 .vc.mkP .vd{background:#ff4fa3;box-shadow:0 0 5px 1px rgba(255,79,163,.9)}.vc.mkY .vd{background:#ffd21f;box-shadow:0 0 5px 1px rgba(255,210,31,.9)}.vc.mkG .vd{background:#b9b9c6;box-shadow:0 0 4px 1px rgba(150,150,165,.8)}
-.pin.vv .dot,.rm.vv .rd{outline:3px solid #1f6bff;outline-offset:1px;box-shadow:0 0 9px 3px rgba(31,107,255,.95)}
-#tVc[aria-pressed="true"]{border-color:#0a3fb8;background:#dce8ff;color:#0a2a7a}
-#tVc[aria-pressed="true"] i{background:#1f6bff;box-shadow:0 0 0 1px #0a3fb8}
+.pin.vv .dot,.rm.vv .rd{outline:3px solid #00b8ff;outline-offset:1px;box-shadow:0 0 9px 3px rgba(0,184,255,.95)}
+#tVc[aria-pressed="true"]{border-color:#006a99;background:#d6f4ff;color:#00364d}
+#tVc[aria-pressed="true"] i{background:#00b8ff;box-shadow:0 0 0 1px #006a99}
 #tVc b{font-weight:800}
-.band.v{background:#1f6bff;color:#fff;text-align:center;font-weight:800;border-radius:6px;padding:4px 0;margin-bottom:6px}
+.band.v{background:#00b8ff;color:#00263a;text-align:center;font-weight:800;border-radius:6px;padding:4px 0;margin-bottom:6px}
 .cmb .cv{flex:1 1 0;min-width:0;max-height:min(62vh,460px);overflow:auto;padding:10px 12px;border-left:1px solid #e1e6e8;box-sizing:border-box}
 .cmb.c1 .cv{border-left:0}.cmb.c1{width:230px!important;max-width:230px!important}
 .cmb.c3{width:min(392px,96vw)!important;max-width:min(392px,96vw)!important;font-size:11.5px}
@@ -480,7 +480,7 @@ body:not(.show-bk) .rm .ac,body:not(.show-bk) .pin.ov .ac{display:none!important
 .cmb .cv ul{list-style:none;margin:0;padding:0}
 .vli{margin-bottom:8px}.vnm{display:block;color:#fff;font-size:14px;margin-bottom:2px;word-break:keep-all}
 .vpr{color:#7a1e4a;font-weight:800}.vmm{font-size:11.5px;color:#4b5a61;margin-top:2px}.vdt{font-size:11.5px;color:#5b6a71}
-.vtel{margin-top:5px;width:100%;border:1px solid #0a3fb8;background:#1f6bff;color:#fff;border-radius:8px;padding:8px 4px;font:800 13px var(--font);cursor:pointer}
+.vtel{margin-top:5px;width:100%;border:1px solid #006a99;background:#00b8ff;color:#00263a;border-radius:8px;padding:8px 4px;font:800 13px var(--font);cursor:pointer}
 .vtl{margin-top:5px;display:grid;gap:5px}.vtl[hidden]{display:none}
 .vtc{display:block;text-align:center;padding:10px 4px;border-radius:8px;background:#03c75a;color:#fff;font-weight:800;font-size:15px;text-decoration:none}
 .vtc small{font-weight:600;font-size:10.5px;opacity:.9}
@@ -498,7 +498,7 @@ body:not(.show-bk) .rm .ac,body:not(.show-bk) .pin.ov .ac{display:none!important
     <button type="button" class="tg" id="tPins" aria-pressed="true" title="눌러서 내 매물 빨간 점을 모두 보이기 / 숨기기"><i aria-hidden="true"></i>내매물</button>
     <button type="button" class="tg rmb" id="tRooms" aria-pressed="false" title="네이버 부동산 진천·음성 공장·창고·토지 타부동산 광고를 초록 점으로 표시"><i aria-hidden="true"></i>외부매물 <b id="rmN">0</b></button>
     <button type="button" class="tg" id="tBk" aria-pressed="false" title="눌러서 외부매물 점 옆에 우리쪽 부동산 수/전체 광고 부동산 수(예: 2/5)를 보이기 / 숨기기"><i aria-hidden="true"></i>광고개수</button>
-    <button type="button" class="tg" id="tVc" aria-pressed="true" title="임장퀘스트 '거의확실' 공장(진한 파란 형광 점)을 보이기 / 숨기기"><i aria-hidden="true"></i>거의확실 <b id="vcN">0</b></button>
+    <button type="button" class="tg" id="tVc" aria-pressed="true" title="임장퀘스트 '거의확실' 공장(네온 하늘 파랑 형광 점)을 보이기 / 숨기기"><i aria-hidden="true"></i>거의확실 <b id="vcN">0</b></button>
     <button type="button" class="tg" id="tJb" hidden aria-pressed="false" title="눌러서 빨간 점 밑의 지번을 모두 보이기 / 숨기기 (숨겨도 마우스를 올리면 보임)"><i aria-hidden="true"></i>지번보기</button>
   </div>
   <div class="cbox"><label class="cnttg" title="체크하면 매물 개수와 오른쪽 지번 목록이 보입니다"><input type="checkbox" id="tCnt"> 매물내용</label><label class="cnttg" title="체크하면 빨간 점 밑에 지번이 모두 보입니다"><input type="checkbox" id="tJbC"> 지번보기</label></div>
