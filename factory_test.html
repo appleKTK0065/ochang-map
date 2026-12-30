@@ -444,6 +444,16 @@ body:not(.show-bk) .rm .ac,body:not(.show-bk) .pin.ov .ac{display:none!important
 .mkb button{flex:1;border:1px solid #b9c2c7;background:#fff;color:#33434a;border-radius:8px;padding:7px 4px;font:800 12.5px var(--font);cursor:pointer;line-height:1.2}
 .mkb button[data-mk="y"][aria-pressed="true"]{background:#ffd21f;border-color:#b58a00;color:#3b2c00}
 .mkb button[data-mk="g"][aria-pressed="true"]{background:#b9b9c6;border-color:#7d7d8c;color:#1d1d26}
+.rm.mkP .rd,.pin.ov.mkP .gc{background:#ff4fa3!important;box-shadow:0 0 5px 1px rgba(255,79,163,.9)!important;animation:none!important}
+.rm.mkP::before,.pin.ov.mkP .dot::after{display:none!important}
+.mkp{margin-top:8px;border-top:1px solid #e3e8ea;padding-top:8px}
+.mkmain{width:100%;border:1px solid #b9c2c7;background:#fff;color:#33434a;border-radius:8px;padding:10px 6px;font:800 14px var(--font);cursor:pointer}
+.mkmain[data-s="p"]{background:#ff4fa3;border-color:#c72b78;color:#fff}.mkmain[data-s="y"]{background:#ffd21f;border-color:#b58a00;color:#3b2c00}.mkmain[data-s="g"]{background:#b9b9c6;border-color:#7d7d8c;color:#1d1d26}
+.mkopt{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}.mkopt[hidden]{display:none}
+.mkopt button{border:1px solid #b9c2c7;border-radius:8px;padding:9px 4px;font:800 13px var(--font);background:#fff;cursor:pointer}
+.mkopt button[data-mk="p"]{background:#ff4fa3;color:#fff}.mkopt button[data-mk="y"]{background:#ffd21f;color:#3b2c00}.mkopt button[data-mk="g"]{background:#b9b9c6;color:#1d1d26}
+.mkmemo{display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:54px;border:1px solid #b9c2c7;border-radius:8px;padding:6px;font:13px var(--font);resize:vertical}.mkmemo[hidden]{display:none}
+.mkinfo{margin-top:5px;font:12px var(--font);color:#5b6a71}.mkinfo:empty{display:none}
 </style>
 </head>
 <body>
@@ -845,11 +855,11 @@ function start(){
     const catOk=r=>S.cat.has(r.t==='E03'?'토지':(S.cat.has('공장')&&S.cat.has('창고'))?'공장':/창고/.test(r.nm||'')?'창고':'공장')||(r.t==='E02'&&(S.cat.has('공장')||S.cat.has('창고')));
     function reRM(){ if(!ALL)return; rmItems.forEach(it=>it.ov.setMap(null)); closeR();
       const keep=ALL.items.filter(r=>((r.tr==='A1'&&RSET.has('sale'))||((r.tr==='B2'||r.tr==='B1')&&RSET.has('rent')))&&catOk(r)); build(keep); paintR(); $('tRooms').title='네이버 부동산 진천·음성 공장·창고·토지 타부동산 광고 (자료 '+ALL.updated+' 기준, '+keep.length+'건)'; }
-    function mergeOv(){ G.forEach(g=>{ if(g.el){ g.mi=null; g.el.classList.remove('ov','nw','nw3','mkY','mkG'); g.el.querySelectorAll('.gc,.ac').forEach(o=>o.remove()); } });
+    function mergeOv(){ G.forEach(g=>{ if(g.el){ g.mi=null; g.el.classList.remove('ov','nw','nw3','mkP','mkY','mkG'); g.el.querySelectorAll('.gc,.ac').forEach(o=>o.remove()); } });
       if(rmOn&&rmItems.length){ const best=new Map();
         rmItems.forEach(it=>{ let bg=null,bd=25; G.forEach(g=>{ if(!g.pos||!g.el||!g.ov||!g.ov.getMap())return; const d=Math.hypot((g.pos.lng-it.lo)*89000,(g.pos.lat-it.la)*111000); if(d<bd){ bd=d; bg=g; } });
           it.mg=null; if(bg){ const o=best.get(bg); if(!o||bd<o.d)best.set(bg,{it,d:bd}); } });
-        const mset=new Set(); best.forEach((v,g)=>{ mset.add(v.it); v.it.mg=g; g.mi=v.it; const dot=g.el.querySelector('.dot'); if(!dot)return; g.el.classList.add('ov'); if(v.it.rows.some(isNew))g.el.classList.add('nw'); if(v.it.rows.some(isHot))g.el.classList.add('nw3'); { const m=mkOf(v.it); if(m)g.el.classList.add(m==='y'?'mkY':'mkG'); }
+        const mset=new Set(); best.forEach((v,g)=>{ mset.add(v.it); v.it.mg=g; g.mi=v.it; const dot=g.el.querySelector('.dot'); if(!dot)return; g.el.classList.add('ov'); if(v.it.rows.some(isNew))g.el.classList.add('nw'); if(v.it.rows.some(isHot))g.el.classList.add('nw3'); { const m=mkOf(v.it); if(m)g.el.classList.add(m==='p'?'mkP':m==='y'?'mkY':'mkG'); }
           const c=document.createElement('span'); c.className='gc'; c.onclick=e=>{ e.stopPropagation(); openR(v.it); }; dot.appendChild(c); dot.appendChild(adBadge(v.it)); });
         rmItems.forEach(it=>{ const want=!mset.has(it); if(it.sh!==want){ it.sh=want; it.ov.setMap(want?map:null); } });
       } else rmItems.forEach(it=>{ it.sh=false; it.ov.setMap(null); }); }
@@ -873,12 +883,19 @@ function start(){
       try{ const gc=new K.services.Geocoder(); gc.coord2Address(it.lo,it.la,(r,st)=>{ if(st===K.services.Status.OK&&r.length&&r[0].address){ _ac[k]=stripAddr(r[0].address.address_name); sp.textContent=_ac[k]; } }); }catch(e){} };
     const bkShort=b=>{ const s=String(b||'').replace(/\s/g,''); const c=s.replace(/(공인중개사사무소|공인중개사|중개사무소|부동산중개|부동산|사무소|공인)/g,''); return (c.length>=2?c:s).slice(0,2)||'?'; };
     const MK={}; try{ Object.assign(MK,JSON.parse(localStorage.getItem('fm-mk')||'{}')); }catch(e){}
-    const mkKey=it=>it.la.toFixed(5)+','+it.lo.toFixed(5); const mkOf=it=>MK[mkKey(it)]||''; const mkCls=it=>{ const m=mkOf(it); return m==='y'?' mkY':m==='g'?' mkG':''; };
-    const mkBar=it=>{ const m=mkOf(it); return '<li class="mkl"><div class="mkb"><button type="button" data-mk="y" aria-pressed="'+(m==='y')+'">방문함 · 가능성 있음</button><button type="button" data-mk="g" aria-pressed="'+(m==='g')+'">임대·매매 불가</button></div></li>'; };
-    const wireMk=(el,it)=>{ el.querySelectorAll('.mkb button').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); const k=mkKey(it), v=b.dataset.mk; if(MK[k]===v)delete MK[k]; else MK[k]=v; try{ localStorage.setItem('fm-mk',JSON.stringify(MK)); }catch(x){}
-      if(it.el){ it.el.classList.remove('mkY','mkG'); const m=mkOf(it); if(m)it.el.classList.add(m==='y'?'mkY':'mkG'); } if(window.__rmMerge)window.__rmMerge();
-      el.querySelectorAll('.mkb button').forEach(x=>x.setAttribute('aria-pressed',String(MK[k]===x.dataset.mk))); toast(MK[k]==='y'?'노란 점으로 표시했어요':MK[k]==='g'?'회색 점으로 표시했어요':'표시를 뺐어요'); }; }); };
-    const adLis=it=>'<li class="mnl">우리쪽 <b class="mn">'+it.mn+'</b>곳 / 전체 <b class="tt">'+it.tt+'</b>곳 광고</li>'+adLis0(it)+mkBar(it);
+    Object.keys(MK).forEach(k=>{ if(typeof MK[k]==='string')MK[k]={s:MK[k],m:'',at:'',n:1}; });
+    const mkSave=()=>{ try{ localStorage.setItem('fm-mk',JSON.stringify(MK)); }catch(e){} };
+    const mkKey=it=>it.la.toFixed(5)+','+it.lo.toFixed(5); const mkOf=it=>(MK[mkKey(it)]||{}).s||''; const mkCls=it=>{ const m=mkOf(it); return m==='p'?' mkP':m==='y'?' mkY':m==='g'?' mkG':''; };
+    const MKN={p:'접수완료',y:'가능성있음',g:'거래불가'};
+    const fmtAt=s=>{ if(!s)return ''; const d=new Date(s); return isNaN(d)?'':(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+    const mkPanel=it=>{ const r=MK[mkKey(it)]||{}; return '<div class="mkp"><button type="button" class="mkmain" data-s="'+(r.s||'')+'">'+(r.s?'방문완료('+MKN[r.s]+')':'방문완료')+' ▾</button><div class="mkopt" hidden><button type="button" data-mk="p">접수완료</button><button type="button" data-mk="y">가능성있음</button><button type="button" data-mk="g">거래불가</button><button type="button" data-mk="">표시 해제</button></div><textarea class="mkmemo" maxlength="500" placeholder="메모 (가능성있음·거래불가 매물)" '+((r.s==='y'||r.s==='g')?'':'hidden')+'>'+esc(r.m||'')+'</textarea><div class="mkinfo">'+(r.n?'방문 '+r.n+'회 · 마지막 '+esc(fmtAt(r.at)):'')+'</div></div>'; };
+    const wireMk=(el,it)=>{ const p=el.querySelector('.mkp'); if(!p)return; const main=p.querySelector('.mkmain'), opt=p.querySelector('.mkopt'), memo=p.querySelector('.mkmemo'), info=p.querySelector('.mkinfo'); const k=mkKey(it);
+      ['mousedown','touchstart','click','dblclick','wheel','keydown'].forEach(ev=>p.addEventListener(ev,e=>e.stopPropagation()));
+      const paint=()=>{ const r=MK[k]||{}; main.textContent=(r.s?'방문완료('+MKN[r.s]+')':'방문완료')+' ▾'; main.dataset.s=r.s||''; memo.hidden=!(r.s==='y'||r.s==='g'); info.textContent=r.n?'방문 '+r.n+'회 · 마지막 '+fmtAt(r.at):''; if(it.el){ it.el.classList.remove('mkP','mkY','mkG'); if(r.s)it.el.classList.add(r.s==='p'?'mkP':r.s==='y'?'mkY':'mkG'); } if(window.__rmMerge)window.__rmMerge(); };
+      main.onclick=()=>{ opt.hidden=!opt.hidden; };
+      opt.querySelectorAll('button').forEach(b=>{ b.onclick=()=>{ const v=b.dataset.mk; if(!v){ delete MK[k]; } else { const r=MK[k]||{n:0,m:''}; r.s=v; r.n=(r.n||0)+1; r.at=new Date().toISOString(); MK[k]=r; } mkSave(); opt.hidden=true; paint(); toast(v?'방문완료('+MKN[v]+')로 표시했어요':'표시를 뺐어요'); }; });
+      let tt=null; memo.oninput=()=>{ clearTimeout(tt); tt=setTimeout(()=>{ if(MK[k]){ MK[k].m=memo.value; mkSave(); } },400); }; memo.onblur=()=>{ if(MK[k]){ MK[k].m=memo.value; mkSave(); } }; };
+    const adLis=it=>'<li class="mnl">우리쪽 <b class="mn">'+it.mn+'</b>곳 / 전체 <b class="tt">'+it.tt+'</b>곳 광고</li>'+adLis0(it);
     const adLis0=it=>{ const gs=new Map(); it.rows.forEach(r=>{ const k=[r.fs,r.ld].join('|'); if(!gs.has(k))gs.set(k,[]); gs.get(k).push(r); });
       return [...gs.values()].map(rs=>{ const r=rs[0], land=r.t==='E03'; const ds=rs.find(x=>x.ds)||r;
         const dealSeen=new Set(), deals=rs.filter(x=>{ const k=x.tr+'|'+x.dl+'|'+x.wr+'|'+x.rp; if(dealSeen.has(k))return false; dealSeen.add(k); return true; }).sort((a,b)=>(a.tr==='A1'?0:1)-(b.tr==='A1'?0:1));
@@ -891,7 +908,7 @@ function start(){
     window.__rmBoth=function(g,it){ closeInfo(); closeR(); active=g; if(g.el)g.el.classList.add('on');
       document.querySelectorAll('.grp').forEach(b=>b.classList.toggle('on',b.dataset.k===g.key));
       const el=document.createElement('div'); el.className='cmb';
-      el.innerHTML='<div class="info cl">'+window.__leftHtml(g)+'</div><div class="rinfo cr"><div class="band g">외부매물</div><h3><span class="radr">'+esc(stripAddr(it.rows[0].ad))+'</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+adLis(it)+'</ul></div>';
+      el.innerHTML='<div class="info cl">'+window.__leftHtml(g)+'</div><div class="rinfo cr"><div class="band g">외부매물</div><h3><span class="radr">'+esc(stripAddr(it.rows[0].ad))+'</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+adLis(it)+'</ul>'+mkPanel(it)+'</div>';
       el.querySelector('button').onclick=closeInfo; window.__fillAddr(el.querySelector('.cr'),it); wireMk(el.querySelector('.cr'),it);
       window.__pmAdd&&window.__pmAdd(el.querySelector('.info.cl'),g.vis);
       const ll=new K.LatLng(g.pos.lat,g.pos.lng); let py=200, H=$('map').clientHeight; try{ py=map.getProjection().containerPointFromCoords(ll).y; }catch(e){}
@@ -899,7 +916,7 @@ function start(){
       if(below){ el.style.marginBottom='0'; el.style.marginTop='36px'; }
       info=new K.CustomOverlay({position:ll,content:el,yAnchor:below?0:1,zIndex:12}); info.setMap(map); };
     function openR(it){ if(it.mg&&it.mg.el&&it.mg.el.classList.contains('ov'))return window.__rmBoth(it.mg,it); closeR(); const el=document.createElement('div'); el.className='rinfo';
-      el.innerHTML='<div class="band g">외부매물</div><h3><span class="radr">'+esc(stripAddr(it.rows[0].ad))+'</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+adLis(it)+'</ul>'+window.__nav(it.la,it.lo,'외부매물');
+      el.innerHTML='<div class="band g">외부매물</div><h3><span class="radr">'+esc(stripAddr(it.rows[0].ad))+'</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+adLis(it)+'</ul>'+window.__nav(it.la,it.lo,'외부매물')+mkPanel(it);
       el.querySelector('button').onclick=closeR; window.__fillAddr(el,it); wireMk(el,it);
       const ll0=new K.LatLng(it.la,it.lo); let py=200, H=$('map').clientHeight; try{ py=map.getProjection().containerPointFromCoords(ll0).y; }catch(e){}
       const below=py<H*0.5; const avail=Math.max(120,(below?H-py:py)-36); el.style.maxHeight=Math.min(Math.round(H*0.6),avail)+'px'; if(below){ el.style.marginBottom='0'; el.style.marginTop='20px'; el.style.borderTop='none'; el.style.borderBottom='4px solid #3de03f'; } else el.style.borderTopColor='#3de03f';
