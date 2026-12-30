@@ -454,6 +454,27 @@ body:not(.show-bk) .rm .ac,body:not(.show-bk) .pin.ov .ac{display:none!important
 .mkopt button[data-mk="p"]{background:#ff4fa3;color:#fff}.mkopt button[data-mk="y"]{background:#ffd21f;color:#3b2c00}.mkopt button[data-mk="g"]{background:#b9b9c6;color:#1d1d26}
 .mkmemo{display:block;width:100%;box-sizing:border-box;margin-top:6px;min-height:54px;border:1px solid #b9c2c7;border-radius:8px;padding:6px;font:13px var(--font);resize:vertical}.mkmemo[hidden]{display:none}
 .mkinfo{margin-top:5px;font:12px var(--font);color:#5b6a71}.mkinfo:empty{display:none}
+/* 거의확실 (파란 형광) */
+.vc{position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.vc .vd{width:16px;height:16px;border-radius:50%;background:#18d2ff;border:3px solid rgba(255,255,255,.35);background-clip:padding-box;box-sizing:border-box;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 0 8px 3px rgba(24,210,255,.95)}
+.vc.mkP .vd{background:#ff4fa3;box-shadow:0 0 5px 1px rgba(255,79,163,.9)}.vc.mkY .vd{background:#ffd21f;box-shadow:0 0 5px 1px rgba(255,210,31,.9)}.vc.mkG .vd{background:#b9b9c6;box-shadow:0 0 4px 1px rgba(150,150,165,.8)}
+.pin.vv .dot,.rm.vv .rd{outline:3px solid #18d2ff;outline-offset:1px;box-shadow:0 0 9px 3px rgba(24,210,255,.95)}
+#tVc[aria-pressed="true"]{border-color:#0a7fa0;background:#d9f6ff;color:#064a5e}
+#tVc[aria-pressed="true"] i{background:#18d2ff;box-shadow:0 0 0 1px #0a7fa0}
+#tVc b{font-weight:800}
+.band.v{background:#18d2ff;color:#06303d;text-align:center;font-weight:800;border-radius:6px;padding:4px 0;margin-bottom:6px}
+.cmb .cv{flex:1 1 0;min-width:0;max-height:min(62vh,460px);overflow:auto;padding:10px 12px;border-left:1px solid #e1e6e8;box-sizing:border-box}
+.cmb.c1 .cv{border-left:0}.cmb.c1{width:230px!important;max-width:230px!important}
+.cmb.c3{width:min(560px,94vw)!important;max-width:min(560px,94vw)!important;font-size:12px}
+.cmb .cv h3{display:flex;justify-content:space-between;gap:6px;margin:0 0 4px;font-size:14px}
+.cmb .cv h3 button{border:0;background:none;font-size:16px;cursor:pointer;color:#5b6a71}
+.cmb .cv ul{list-style:none;margin:0;padding:0}
+.vli{margin-bottom:8px}.vnm{display:block;color:#06303d;font-size:14px;margin-bottom:2px;word-break:keep-all}
+.vpr{color:#7a1e4a;font-weight:800}.vmm{font-size:11.5px;color:#4b5a61;margin-top:2px}.vdt{font-size:11.5px;color:#5b6a71}
+.vtel{margin-top:5px;width:100%;border:1px solid #0a7fa0;background:#18d2ff;color:#06303d;border-radius:8px;padding:8px 4px;font:800 13px var(--font);cursor:pointer}
+.vtl{margin-top:5px;display:grid;gap:5px}.vtl[hidden]{display:none}
+.vtc{display:block;text-align:center;padding:10px 4px;border-radius:8px;background:#03c75a;color:#fff;font-weight:800;font-size:15px;text-decoration:none}
+.vtc small{font-weight:600;font-size:10.5px;opacity:.9}
 </style>
 </head>
 <body>
@@ -467,6 +488,7 @@ body:not(.show-bk) .rm .ac,body:not(.show-bk) .pin.ov .ac{display:none!important
     <button type="button" class="tg" id="tPins" aria-pressed="true" title="눌러서 내 매물 빨간 점을 모두 보이기 / 숨기기"><i aria-hidden="true"></i>내매물</button>
     <button type="button" class="tg rmb" id="tRooms" aria-pressed="false" title="네이버 부동산 진천·음성 공장·창고·토지 타부동산 광고를 초록 점으로 표시"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>외부매물 <b id="rmN">0</b></button>
     <button type="button" class="tg" id="tBk" aria-pressed="false" title="눌러서 외부매물 점 옆에 우리쪽 부동산 수/전체 광고 부동산 수(예: 2/5)를 보이기 / 숨기기"><i aria-hidden="true"></i>광고개수</button>
+    <button type="button" class="tg" id="tVc" aria-pressed="true" title="임장퀘스트 '거의확실' 공장(파란 형광 점)을 보이기 / 숨기기"><i aria-hidden="true"></i>거의확실 <b id="vcN">0</b></button>
     <button type="button" class="tg" id="tJb" hidden aria-pressed="false" title="눌러서 빨간 점 밑의 지번을 모두 보이기 / 숨기기 (숨겨도 마우스를 올리면 보임)"><i aria-hidden="true"></i>지번보기</button>
   </div>
   <div class="cbox"><label class="cnttg" title="체크하면 매물 개수와 오른쪽 지번 목록이 보입니다"><input type="checkbox" id="tCnt"> 매물내용</label><label class="cnttg" title="체크하면 빨간 점 밑에 지번이 모두 보입니다"><input type="checkbox" id="tJbC"> 지번보기</label></div>
@@ -797,7 +819,7 @@ function start(){
     document.querySelectorAll('.grp').forEach(b=>b.classList.toggle('on',b.dataset.k===g.key));
     const x0=g.vis[0], el=document.createElement('div'); el.className='info';
     const doc=g.vis.map(docUrl).find(Boolean);
-        if(g.mi&&g.el&&g.el.classList.contains('ov')&&window.__rmBoth)return window.__rmBoth(g,g.mi);
+        if(g.mi&&g.el&&g.el.classList.contains('ov')&&window.__rmBoth)return window.__rmBoth(g,g.mi); if(window.__vcNear&&window.__vcNear(g.pos.lat,g.pos.lng).length&&window.__rmBoth)return window.__rmBoth(g,null);
     el.innerHTML=`<div class="band r">내매물</div><h3><span>${esc(shortAddr(x0))}</span><button type="button" aria-label="닫기">✕</button></h3><ul>${roomsHtml(g)}</ul>${window.__nav(g.pos.lat,g.pos.lng,addrOf(x0))}${doc?`<a class="mdoc" href="${esc(doc)}" target="_blank" rel="noopener">📄 매물장 보기</a>`:''}`;
     el.querySelector('button').onclick=closeInfo;
     window.__pmAdd&&window.__pmAdd(el,g.vis);
@@ -862,7 +884,7 @@ function start(){
         const mset=new Set(); best.forEach((v,g)=>{ mset.add(v.it); v.it.mg=g; g.mi=v.it; const dot=g.el.querySelector('.dot'); if(!dot)return; g.el.classList.add('ov'); if(v.it.rows.some(isNew))g.el.classList.add('nw'); if(v.it.rows.some(isHot))g.el.classList.add('nw3'); { const m=mkOf(v.it); if(m)g.el.classList.add(m==='p'?'mkP':m==='y'?'mkY':'mkG'); }
           const c=document.createElement('span'); c.className='gc'; c.onclick=e=>{ e.stopPropagation(); openR(v.it); }; dot.appendChild(c); dot.appendChild(adBadge(v.it)); });
         rmItems.forEach(it=>{ const want=!mset.has(it); if(it.sh!==want){ it.sh=want; it.ov.setMap(want?map:null); } });
-      } else rmItems.forEach(it=>{ it.sh=false; it.ov.setMap(null); }); }
+      } else rmItems.forEach(it=>{ it.sh=false; it.ov.setMap(null); }); if(window.__vcPaint)window.__vcPaint(); }
     window.__rmMerge=mergeOv;
     function closeR(){ if(rmInfo){ rmInfo.setMap(null); rmInfo=null; } }
     // 전기·호이스트는 네이버 자료에 칸이 없어 광고 설명글(ds)에 적힌 경우만 뽑음
@@ -905,17 +927,45 @@ function start(){
         const g2=[el1?'<div>전기 '+esc(el1)+'</div>':'', ho?'<div>호이스트 '+esc(ho)+'</div>':''].join('');
         const seen=new Set(), bks=rs.filter(x=>{ const b=nz(x.bk)||'부동산'; if(seen.has(b))return false; seen.add(b); return true; });
         return '<li class="nx">'+pl+(g1?'<div class="gp">'+g1+'</div>':'')+(g2?'<div class="gp">'+g2+'</div>':'')+'<div class="l4">'+bks.map(x=>'<a class="bkn" href="'+esc(x.url)+'" target="_blank" rel="noopener" title="네이버부동산 광고 보기">'+esc(String(x.bk||'부동산').replace(/(공인중개사사무소|공인중개사 사무소|공인중개사무소|중개사무소)$/,''))+' ›</a>').join('')+'</div></li>'; }).join(''); };
-    window.__rmBoth=function(g,it){ closeInfo(); closeR(); active=g; if(g.el)g.el.classList.add('on');
-      document.querySelectorAll('.grp').forEach(b=>b.classList.toggle('on',b.dataset.k===g.key));
-      const el=document.createElement('div'); el.className='cmb';
-      el.innerHTML='<div class="info cl">'+window.__leftHtml(g)+'</div><div class="rinfo cr"><div class="band g">외부매물</div><h3><span class="radr">'+esc(stripAddr(it.rows[0].ad))+'</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+adLis(it)+'</ul>'+mkPanel(it)+'</div>';
-      el.querySelector('button').onclick=closeInfo; window.__fillAddr(el.querySelector('.cr'),it); wireMk(el.querySelector('.cr'),it);
-      window.__pmAdd&&window.__pmAdd(el.querySelector('.info.cl'),g.vis);
-      const ll=new K.LatLng(g.pos.lat,g.pos.lng); let py=200, H=$('map').clientHeight; try{ py=map.getProjection().containerPointFromCoords(ll).y; }catch(e){}
+    window.__rmBoth=function(g,it,vsF){ closeInfo(); closeR(); active=g||null; if(g&&g.el)g.el.classList.add('on');
+      if(g)document.querySelectorAll('.grp').forEach(b=>b.classList.toggle('on',b.dataset.k===g.key));
+      const la0=g?g.pos.lat:it?it.la:vsF[0].la, lo0=g?g.pos.lng:it?it.lo:vsF[0].lo; const vs=vsF||nearV(la0,lo0);
+      const el=document.createElement('div'); el.className='cmb'+((g?1:0)+(it?1:0)+(vs.length?1:0)>=3?' c3':'')+((g?1:0)+(it?1:0)+(vs.length?1:0)===1?' c1':'');
+      let h=''; if(g)h+='<div class="info cl">'+window.__leftHtml(g)+'</div>';
+      if(it)h+='<div class="rinfo cr"><div class="band g">외부매물</div><h3><span class="radr">'+esc(stripAddr(it.rows[0].ad))+'</span>'+(vs.length?'':'<button type="button" aria-label="닫기">✕</button>')+'</h3><ul>'+adLis(it)+'</ul>'+mkPanel(it)+'</div>';
+      if(vs.length)h+=vcCol(vs,!g&&!it);
+      el.innerHTML=h;
+      el.querySelectorAll('button[aria-label="닫기"]').forEach(b=>{ b.onclick=closeInfo; });
+      if(!vs.length&&!it){ /* 내매물만 */ }
+      if(it){ window.__fillAddr(el.querySelector('.cr'),it); wireMk(el.querySelector('.cr'),it); }
+      if(vs.length&&!g&&!it)wireMk(el.querySelector('.cv'),vs[0]);
+      wireVc(el);
+      if(g)window.__pmAdd&&window.__pmAdd(el.querySelector('.info.cl'),g.vis);
+      const ll=new K.LatLng(la0,lo0); let py=200, H=$('map').clientHeight; try{ py=map.getProjection().containerPointFromCoords(ll).y; }catch(e){}
       const below=py<H*0.5; const avail=Math.max(140,(below?H-py:py)-50); el.style.maxHeight=Math.min(Math.round(H*0.6),avail)+'px';
       if(below){ el.style.marginBottom='0'; el.style.marginTop='36px'; }
       info=new K.CustomOverlay({position:ll,content:el,yAnchor:below?0:1,zIndex:12}); info.setMap(map); };
-    function openR(it){ if(it.mg&&it.mg.el&&it.mg.el.classList.contains('ov'))return window.__rmBoth(it.mg,it); closeR(); const el=document.createElement('div'); el.className='rinfo';
+    /* ---- 거의확실 (임장퀘스트 확보방 자료, vac.json) ---- */
+    let vcItems=[], vcOn=true;
+    const nearV=(la,lo)=>vcOn?vcItems.filter(v=>Math.hypot((v.lo-lo)*89000,(v.la-la)*111000)<25):[];
+    window.__vcNear=nearV;
+    const telHref=n=>'tel:'+String(n).replace(/[^0-9+]/g,'');
+    const vcLi=v=>{ const det=[v.tp, v.fl?'건물 '+v.fl:'', v.ld?'토지 '+v.ld:''].filter(Boolean).join(' · ');
+      const pr=v.gb?(v.gb+(v.sl?' '+v.sl+'만':'')+(v.dp||v.rt?' 보증 '+(v.dp||0)+'/월 '+(v.rt||0):'')):'';
+      const tl=v.tl||[]; return '<li class="vli"><b class="vnm">'+esc(v.nm||'상호명 없음')+'</b>'+(det?'<div>'+esc(det)+'</div>':'')+(pr?'<div class="vpr">'+esc(pr)+'</div>':'')+(v.mm?'<div class="vmm">'+esc(v.mm)+'</div>':'')+(v.dt?'<div class="vdt">신호일 '+esc(v.dt)+'</div>':'')
+        +(tl.length?'<button type="button" class="vtel">📞 연락처 '+tl.length+'</button><div class="vtl" hidden>'+tl.map(t=>'<a class="vtc" href="'+telHref(t.n)+'">'+esc(t.n)+(t.w?' <small>'+esc(t.w)+'</small>':'')+'</a>').join('')+'</div>':'<div class="vdt">연락처 없음</div>')+'</li>'; };
+    const vcCol=(vs,mk)=>'<div class="cv"><div class="band v">거의확실</div><h3><span>'+esc(vs[0].ad)+'</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+vs.map(vcLi).join('')+'</ul>'+(mk?mkPanel(vs[0]):'')+'</div>';
+    const wireVc=el=>{ el.querySelectorAll('.vtel').forEach(b=>{ b.onclick=e=>{ e.stopPropagation(); const n=b.nextElementSibling; if(n)n.hidden=!n.hidden; }; }); el.querySelectorAll('.vtc').forEach(a=>{ ['click','mousedown','touchstart'].forEach(ev=>a.addEventListener(ev,e=>e.stopPropagation())); }); };
+    const hostsOf=v=>{ let g=null,it=null; G.forEach(x=>{ if(!g&&x.pos&&x.el&&x.ov&&x.ov.getMap()&&Math.hypot((x.pos.lng-v.lo)*89000,(x.pos.lat-v.la)*111000)<25)g=x; });
+      if(rmOn)rmItems.forEach(x=>{ if(!it&&(x.sh||x.mg)&&Math.hypot((x.lo-v.lo)*89000,(x.la-v.la)*111000)<25)it=x; }); if(g&&g.mi)it=g.mi; return {g,it}; };
+    function vcPaint(){ G.forEach(g=>g.el&&g.el.classList.remove('vv')); rmItems.forEach(x=>x.el&&x.el.classList.remove('vv'));
+      let n=0; vcItems.forEach(v=>{ if(!vcOn){ v.ov.setMap(null); return; } const h=hostsOf(v); const host=h.g||h.it; if(host){ if(h.g&&h.g.el)h.g.el.classList.add('vv'); if(h.it&&h.it.el)h.it.el.classList.add('vv'); v.ov.setMap(null); } else { v.ov.setMap(map); }
+        v.el.className='vc'+mkCls(v); n++; }); const c=document.getElementById('vcN'); if(c)c.textContent=vcOn?n:0; }
+    window.__vcPaint=vcPaint;
+    fetch('vac.json?'+Math.floor(Date.now()/600000),{cache:'no-cache'}).then(r=>r.json()).then(d=>{ vcItems=d.items.map(v=>{ const el=document.createElement('div'); el.className='vc'; el.innerHTML='<span class="vd"></span>'; v.el=el; v.ov=new K.CustomOverlay({position:new K.LatLng(v.la,v.lo),content:el,yAnchor:.5,xAnchor:.5,zIndex:7});
+      el.onclick=()=>{ const h=hostsOf(v); window.__rmBoth(h.g,h.it,nearV(v.la,v.lo).length?nearV(v.la,v.lo):[v]); }; return v; }); vcPaint(); }).catch(()=>{});
+    const tv=document.getElementById('tVc'); if(tv)tv.onclick=()=>{ vcOn=!vcOn; tv.setAttribute('aria-pressed',vcOn); closeInfo(); vcPaint(); };
+    function openR(it){ if(it.mg&&it.mg.el&&it.mg.el.classList.contains('ov'))return window.__rmBoth(it.mg,it); if(nearV(it.la,it.lo).length)return window.__rmBoth(null,it); closeR(); const el=document.createElement('div'); el.className='rinfo';
       el.innerHTML='<div class="band g">외부매물</div><h3><span class="radr">'+esc(stripAddr(it.rows[0].ad))+'</span><button type="button" aria-label="닫기">✕</button></h3><ul>'+adLis(it)+'</ul>'+window.__nav(it.la,it.lo,'외부매물')+mkPanel(it);
       el.querySelector('button').onclick=closeR; window.__fillAddr(el,it); wireMk(el,it);
       const ll0=new K.LatLng(it.la,it.lo); let py=200, H=$('map').clientHeight; try{ py=map.getProjection().containerPointFromCoords(ll0).y; }catch(e){}
