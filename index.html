@@ -365,7 +365,7 @@ function start(){
   $('tCad').onclick=()=>{ cad=!cad; applyType(); };
   applyType();
 
-  const rows=((payload&&Array.isArray(payload.p))?payload.p:[]).map(r=>({...r,l:/분리/.test(r.l||'')?'분리형':/일체/.test(r.l||'')?'일체형':r.l}));
+  const _allP=(payload&&Array.isArray(payload.p))?payload.p:[]; window.__gbRows=_allP.filter(r=>r.gb); const rows=_allP.filter(r=>!r.gb).map(r=>({...r,l:/분리/.test(r.l||'')?'분리형':/일체/.test(r.l||'')?'일체형':r.l}));
   const groups=new Map(); rows.forEach(r=>{ if(!r.a)return; if(!groups.has(r.a))groups.set(r.a,{addr:r.a,rows:[]}); groups.get(r.a).rows.push(r); });
   const G=[...groups.values()];
   const villasOf=g=>[...new Set(g.rows.map(r=>r.v).filter(Boolean))].join(', ');
@@ -678,6 +678,6 @@ function start(){
 })();
 </script>
 <script src="zd.js?v=3"></script>
-<script src="gsb.js?v=1"></script>
+<script src="gsb.js?v=2"></script>
 </body>
 </html>
